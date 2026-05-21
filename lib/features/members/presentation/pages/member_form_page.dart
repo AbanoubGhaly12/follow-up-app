@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
@@ -23,6 +24,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
   final _formKey = GlobalKey<FormState>();
 
   late TextEditingController _nameController;
+  late TextEditingController _firstNameController;
   late TextEditingController _mobileController;
   late TextEditingController _emailController;
   late TextEditingController _confessiFatherController;
@@ -55,6 +57,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.member?.name ?? '');
+    _firstNameController = TextEditingController(text: widget.member?.firstName ?? '');
     _mobileController = TextEditingController(
       text: widget.member?.mobileNumber ?? '',
     );
@@ -93,6 +96,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
   @override
   void dispose() {
     _nameController.dispose();
+    _firstNameController.dispose();
     _mobileController.dispose();
     _emailController.dispose();
     _confessiFatherController.dispose();
@@ -129,6 +133,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
       case MaritalStatus.married: return l10n.married;
       case MaritalStatus.divorced: return l10n.divorced;
       case MaritalStatus.widowed: return l10n.widow;
+      case MaritalStatus.unSpecified: return l10n.unSpecified;
     }
   }
 
@@ -140,6 +145,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
       case CollegeYear.PREP: return l10n.preparatory;
       case CollegeYear.SEC: return l10n.secondary;
       case CollegeYear.UNIV: return l10n.university;
+      case CollegeYear.unSpecified: return l10n.unSpecified;
     }
   }
 
@@ -149,6 +155,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
       case MemberRole.mother: return l10n.wife;
       case MemberRole.child: return l10n.son;
       case MemberRole.member: return l10n.member;
+      case MemberRole.unSpecified: return l10n.unSpecified;
     }
   }
 
@@ -156,10 +163,16 @@ class _MemberFormPageState extends State<MemberFormPage> {
     if (_formKey.currentState!.validate()) {
       final now = DateTime.now();
 
+      String fName = _firstNameController.text.trim();
+      if (fName.isEmpty) {
+        fName = _nameController.text.trim().split(' ').first;
+      }
+
       final memberData = MemberModel(
         id: widget.member?.id ?? const Uuid().v4(),
         familyId: widget.familyId,
         name: _nameController.text,
+        firstName: fName,
         tag: widget.member?.tag ?? 'MEMBER-${const Uuid().v4()}',
         isFamilyHead: _isFamilyHead,
         birthdate: _birthdate,
@@ -208,7 +221,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
               if (widget.member != null) ...[
                 TextFormField(
                   controller: _tagController,
-                  decoration: InputDecoration(labelText: l10n.tag),
+                  decoration: InputDecoration(labelText: l10n.memberTag),
                   readOnly: true,
                 ),
                 const SizedBox(height: 16),
@@ -217,6 +230,11 @@ class _MemberFormPageState extends State<MemberFormPage> {
                 controller: _nameController,
                 decoration: InputDecoration(labelText: l10n.name),
                 validator: (v) => v!.isEmpty ? l10n.requiredField : null,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _firstNameController,
+                decoration: InputDecoration(labelText: l10n.firstName),
               ),
               const SizedBox(height: 16),
               SwitchListTile(
@@ -243,6 +261,10 @@ class _MemberFormPageState extends State<MemberFormPage> {
                   labelText: l10n.mobileNumber,
                   suffixText: '+2',
                 ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+                ],
               ),
               const SizedBox(height: 16),
               TextFormField(

@@ -5,7 +5,8 @@ import 'package:equatable/equatable.dart';
 enum UserRole {
   superAdmin,
   subAdmin,
-  member
+  member,
+  unSpecified
 }
 
 class AppUserModel extends Equatable {
@@ -54,7 +55,7 @@ class AppUserModel extends Equatable {
       parentAdminUid: map['parent_admin_uid'] as String?,
       role: UserRole.values.firstWhere(
         (e) => e.toString().split('.').last == map['role'],
-        orElse: () => UserRole.member,
+        orElse: () => UserRole.unSpecified,
       ),
       managedZoneIds: map['managed_zone_ids'] != null
           ? (jsonDecode(map['managed_zone_ids'] as String) as List<dynamic>)
@@ -85,7 +86,7 @@ class AppUserModel extends Equatable {
       parentAdminUid: map['parent_admin_uid'] as String?,
       role: UserRole.values.firstWhere(
         (e) => e.toString().split('.').last == map['role'],
-        orElse: () => UserRole.member,
+        orElse: () => UserRole.unSpecified,
       ),
       managedZoneIds: List<String>.from(map['managed_zone_ids'] as List? ?? []),
       createdAt: DateTime.parse(map['created_at'] as String),

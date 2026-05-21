@@ -228,6 +228,7 @@ class ImportService {
           maritalStatus: _parseMaritalStatus(row['marital_status']),
           collegeYear: _parseCollegeYear(row['college_year']),
           profession: row['profession']?.toString() ?? '',
+          firstName:  name.split(' ').first,
           weeklyOffDays: [],
           role: _parseMemberRole(row['role']),
           createdAt: now,

@@ -44,6 +44,16 @@ class _FollowupHistoryPageState extends State<FollowupHistoryPage> {
         return Colors.purple.shade600;
       case FollowupType.onlineCall:
         return Colors.teal.shade600;
+      case FollowupType.birthday:
+        return Colors.orange.shade600;
+      case FollowupType.condolence:
+        return Colors.blueGrey.shade600;
+      case FollowupType.message:
+        return Colors.indigo.shade600;
+      case FollowupType.greeting:
+        return Colors.amber.shade600;
+      case FollowupType.image:
+        return Colors.deepOrange.shade600;
       default:
         return Colors.grey.shade600;
     }
@@ -59,6 +69,16 @@ class _FollowupHistoryPageState extends State<FollowupHistoryPage> {
         return Icons.church;
       case FollowupType.onlineCall:
         return Icons.video_call;
+      case FollowupType.birthday:
+        return Icons.cake;
+      case FollowupType.condolence:
+        return Icons.favorite;
+      case FollowupType.message:
+        return Icons.message;
+      case FollowupType.greeting:
+        return Icons.celebration;
+      case FollowupType.image:
+        return Icons.image;
       default:
         return Icons.note;
     }
@@ -74,6 +94,16 @@ class _FollowupHistoryPageState extends State<FollowupHistoryPage> {
         return l10n.typeMeeting;
       case FollowupType.onlineCall:
         return l10n.typeOnline;
+      case FollowupType.birthday:
+        return l10n.typeBirthday;
+      case FollowupType.condolence:
+        return l10n.typeCondolence;
+      case FollowupType.message:
+        return l10n.typeMessage;
+      case FollowupType.greeting:
+        return l10n.typeGreeting;
+      case FollowupType.image:
+        return l10n.typeImage;
       default:
         return l10n.typeOther;
     }

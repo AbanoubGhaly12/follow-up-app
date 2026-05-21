@@ -183,6 +183,7 @@ class _StreetsListPageState extends State<StreetsListPage> {
                                       title: street.name,
                                       items: [
                                         DetailItem(l10n.name, street.name),
+                                        DetailItem(l10n.streetTag, street.tag),
                                         DetailItem(l10n.zoneId, street.zoneId),
                                       ],
                                     );

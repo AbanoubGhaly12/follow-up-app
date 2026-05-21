@@ -93,7 +93,7 @@ class _StreetFormPageState extends State<StreetFormPage> {
                 TextFormField(
                   controller: _tagController,
                   decoration: InputDecoration(
-                    labelText: l10n.tag,
+                    labelText: l10n.streetTag,
                   ),
                   readOnly: true,
                 ),

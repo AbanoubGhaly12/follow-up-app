@@ -1,16 +1,17 @@
 import 'dart:convert';
 import 'package:equatable/equatable.dart';
 
-enum MaritalStatus { single, married, divorced, widowed }
+enum MaritalStatus { single, married, divorced, widowed, unSpecified }
 
-enum CollegeYear { PRESCHOOL, KG, PRIM, PREP, SEC, UNIV }
+enum CollegeYear { PRESCHOOL, KG, PRIM, PREP, SEC, UNIV, unSpecified }
 
-enum MemberRole { father, mother, child, member }
+enum MemberRole { father, mother, child, member, unSpecified }
 
 class MemberModel extends Equatable {
   final String id;
   final String familyId;
   final String name;
+  final String firstName;
   final String tag;
   final bool isSynced;
   final bool isFamilyHead;
@@ -39,6 +40,7 @@ class MemberModel extends Equatable {
     required this.id,
     required this.familyId,
     required this.name,
+    required this.firstName,
     this.tag = '',
     this.isSynced = true,
     this.isFamilyHead = false,
@@ -69,6 +71,7 @@ class MemberModel extends Equatable {
     id,
     familyId,
     name,
+    firstName,
     tag,
     isSynced,
     isFamilyHead,
@@ -95,10 +98,13 @@ class MemberModel extends Equatable {
   ];
 
   factory MemberModel.fromMap(Map<String, dynamic> map) {
+    final fullName = map['name'] as String? ?? '';
+    final fName = map['first_name'] as String? ?? '';
     return MemberModel(
       id: map['id'] as String,
       familyId: map['family_id'] as String,
-      name: map['name'] as String,
+      name: fullName,
+      firstName: fName.isNotEmpty ? fName : (fullName.isNotEmpty ? fullName.split(' ').first : ''),
       tag: map['tag'] as String? ?? '',
       isSynced: (map['is_synced'] as int? ?? 1) == 1,
       isFamilyHead: (map['is_family_head'] as int? ?? 0) == 1,
@@ -119,9 +125,11 @@ class MemberModel extends Equatable {
               : null,
       maritalStatus: MaritalStatus.values.firstWhere(
         (e) => e.toString().split('.').last == map['marital_status'],
+        orElse: () => MaritalStatus.unSpecified,
       ),
       collegeYear: CollegeYear.values.firstWhere(
         (e) => e.toString().split('.').last == map['college_year'],
+        orElse: () => CollegeYear.unSpecified,
       ),
       profession: map['profession'] as String,
       weeklyOffDays:
@@ -130,6 +138,7 @@ class MemberModel extends Equatable {
               .toList(),
       role: MemberRole.values.firstWhere(
         (e) => e.toString().split('.').last == map['role'],
+        orElse: () => MemberRole.unSpecified,
       ),
       isFollowedUpThisMonth: (map['is_followed_up_this_month'] as int? ?? 0) == 1,
       isBirthdayFollowedUpThisYear: (map['is_birthday_followed_up_this_year'] as int? ?? 0) == 1,
@@ -148,6 +157,7 @@ class MemberModel extends Equatable {
       'id': id,
       'family_id': familyId,
       'name': name,
+      'first_name': firstName,
       'tag': tag,
       'is_synced': isSynced ? 1 : 0,
       'is_family_head': isFamilyHead ? 1 : 0,
@@ -174,6 +184,7 @@ class MemberModel extends Equatable {
     return {
       'family_id': familyId,
       'name': name,
+      'first_name': firstName,
       'tag': tag,
       'is_family_head': isFamilyHead,
       'birthdate': birthdate?.toIso8601String() ?? '',
@@ -196,10 +207,13 @@ class MemberModel extends Equatable {
   }
 
   factory MemberModel.fromFirestore(String id, Map<String, dynamic> map) {
+    final fullName = map['name'] as String? ?? '';
+    final fName = map['first_name'] as String? ?? '';
     return MemberModel(
       id: id,
       familyId: map['family_id'] as String? ?? '',
-      name: map['name'] as String? ?? '',
+      name: fullName,
+      firstName: fName.isNotEmpty ? fName : (fullName.isNotEmpty ? fullName.split(' ').first : ''),
       tag: map['tag'] as String? ?? '',
       isSynced: true,
       isFamilyHead: map['is_family_head'] == true || map['is_family_head'] == 1,
@@ -218,17 +232,17 @@ class MemberModel extends Equatable {
           : null,
       maritalStatus: MaritalStatus.values.firstWhere(
         (e) => e.toString().split('.').last == map['marital_status'],
-        orElse: () => MaritalStatus.single,
+        orElse: () => MaritalStatus.unSpecified,
       ),
       collegeYear: CollegeYear.values.firstWhere(
         (e) => e.toString().split('.').last == map['college_year'],
-        orElse: () => CollegeYear.PRIM,
+        orElse: () => CollegeYear.unSpecified,
       ),
       profession: map['profession'] as String? ?? '',
       weeklyOffDays: List<String>.from(map['weekly_off_days'] as List? ?? []),
       role: MemberRole.values.firstWhere(
         (e) => e.toString().split('.').last == map['role'],
-        orElse: () => MemberRole.member,
+        orElse: () => MemberRole.unSpecified,
       ),
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
@@ -239,6 +253,7 @@ class MemberModel extends Equatable {
     String? id,
     String? familyId,
     String? name,
+    String? firstName,
     String? tag,
     bool? isSynced,
     bool? isFamilyHead,
@@ -267,6 +282,7 @@ class MemberModel extends Equatable {
       id: id ?? this.id,
       familyId: familyId ?? this.familyId,
       name: name ?? this.name,
+      firstName: firstName ?? this.firstName,
       tag: tag ?? this.tag,
       isSynced: isSynced ?? this.isSynced,
       isFamilyHead: isFamilyHead ?? this.isFamilyHead,

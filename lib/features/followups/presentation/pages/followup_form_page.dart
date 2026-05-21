@@ -81,6 +81,18 @@ class _FollowupFormPageState extends State<FollowupFormPage> {
         return l10n.typeMeeting;
       case FollowupType.onlineCall:
         return l10n.typeOnline;
+      case FollowupType.birthday:
+        return l10n.typeBirthday;
+      case FollowupType.condolence:
+        return l10n.typeCondolence;
+      case FollowupType.message:
+        return l10n.typeMessage;
+      case FollowupType.greeting:
+        return l10n.typeGreeting;
+      case FollowupType.image:
+        return l10n.typeImage;
+      case FollowupType.unSpecified:
+        return l10n.unSpecified;
       default:
         return l10n.typeOther;
     }

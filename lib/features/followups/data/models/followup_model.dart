@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum FollowupType { phone, visit, churchMeeting, onlineCall, birthday, condolence, other }
+enum FollowupType { phone, visit, churchMeeting, onlineCall, birthday, condolence, message, greeting, image, other, unSpecified }
 
 class FollowupModel extends Equatable {
   final String id;
@@ -55,7 +55,7 @@ class FollowupModel extends Equatable {
       notes: map['notes'] as String,
       type: FollowupType.values.firstWhere(
         (e) => e.toString().split('.').last == map['type'],
-        orElse: () => FollowupType.other,
+        orElse: () => FollowupType.unSpecified,
       ),
       userUid: map['user_uid'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),
@@ -105,7 +105,7 @@ class FollowupModel extends Equatable {
       notes: map['notes'] as String? ?? '',
       type: FollowupType.values.firstWhere(
         (e) => e.toString().split('.').last == map['type'],
-        orElse: () => FollowupType.other,
+        orElse: () => FollowupType.unSpecified,
       ),
       userUid: map['user_uid'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),

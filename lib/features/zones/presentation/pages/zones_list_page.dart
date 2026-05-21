@@ -197,7 +197,7 @@ class _ZonesListPageState extends State<ZonesListPage> {
                                       title: zone.name,
                                       items: [
                                         DetailItem(l10n.name, zone.name),
-                                        DetailItem(l10n.tag, zone.tag),
+                                        DetailItem(l10n.zoneTag, zone.tag),
                                         DetailItem(
                                           l10n.description,
                                           zone.description ?? '',

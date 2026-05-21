@@ -21,7 +21,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 15,
+      version: 16,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
     );
@@ -117,6 +117,9 @@ class DatabaseHelper {
       await db.execute('ALTER TABLE members ADD COLUMN is_synced INTEGER DEFAULT 1');
       await db.execute('ALTER TABLE members ADD COLUMN is_family_head INTEGER DEFAULT 0');
     }
+    if (oldVersion < 16) {
+      await db.execute('ALTER TABLE members ADD COLUMN first_name TEXT');
+    }
   }
 
   Future<void> _createDB(Database db, int version) async {
@@ -190,6 +193,7 @@ class DatabaseHelper {
         id TEXT PRIMARY KEY,
         family_id TEXT,
         name TEXT,
+        first_name TEXT,
         tag TEXT,
         is_synced INTEGER DEFAULT 1,
         is_family_head INTEGER DEFAULT 0,

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
@@ -164,7 +165,7 @@ class _FamilyFormPageState extends State<FamilyFormPage> {
               if (widget.family != null) ...[
                 TextFormField(
                   controller: _tagController,
-                  decoration: InputDecoration(labelText: l10n.tag),
+                  decoration: InputDecoration(labelText: l10n.familyTag),
                   readOnly: true,
                 ),
                 const SizedBox(height: 16),
@@ -175,11 +176,19 @@ class _FamilyFormPageState extends State<FamilyFormPage> {
                   labelText: l10n.mobileNumber,
                   suffixText: '+2',
                 ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+                ],
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _landlineController,
                 decoration: InputDecoration(labelText: l10n.landline),
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+                ],
                 validator:
                     (value) =>
                         value == null || value.isEmpty

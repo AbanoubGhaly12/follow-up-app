@@ -12,6 +12,9 @@ import '../../../streets/presentation/bloc/street_bloc.dart';
 import '../../../streets/presentation/bloc/street_event.dart';
 import '../../../streets/presentation/bloc/street_state.dart';
 
+import 'package:printing/printing.dart';
+import '../../../../core/services/report_generator.dart';
+
 class FollowupsReportPage extends StatefulWidget {
   const FollowupsReportPage({super.key});
 
@@ -27,6 +30,7 @@ class _FollowupsReportPageState extends State<FollowupsReportPage>
   String? _selectedZoneId;
   String? _selectedStreetId;
   int? _selectedInactivityMonths;
+  bool _isGeneratingReport = false;
 
   @override
   void initState() {
@@ -61,6 +65,49 @@ class _FollowupsReportPageState extends State<FollowupsReportPage>
     );
   }
 
+  Future<void> _exportToPdf(List<FollowupModel> followups, AppLocalizations l10n) async {
+    setState(() => _isGeneratingReport = true);
+    try {
+      final filters = <String, String>{};
+      if (_selectedDate != null) filters[l10n.followupDate] = DateFormat('dd/MM/yyyy').format(_selectedDate!);
+      if (_selectedType != null) filters[l10n.followupType] = _getTypeLabel(_selectedType!, l10n);
+      if (_selectedInactivityMonths != null) filters[l10n.inactivityPeriod] = _selectedInactivityMonths.toString();
+      
+      // Get Zone/Street names
+      final zoneState = context.read<ZoneBloc>().state;
+      if (zoneState is ZoneLoaded && _selectedZoneId != null) {
+        final zone = zoneState.zones.firstWhere((z) => z.id == _selectedZoneId);
+        filters[l10n.zoneName] = zone.name;
+      }
+      
+      final streetState = context.read<StreetBloc>().state;
+      if (streetState is StreetLoaded && _selectedStreetId != null) {
+        final street = streetState.streets.firstWhere((s) => s.id == _selectedStreetId);
+        filters[l10n.streetName] = street.name;
+      }
+
+      final pdfBytes = await ReportGenerator.generateFollowupPdf(
+        followups: followups,
+        filters: filters,
+        l10n: l10n,
+        isRtl: Localizations.localeOf(context).languageCode == 'ar',
+      );
+
+      await Printing.layoutPdf(
+        onLayout: (format) async => pdfBytes,
+        name: 'Followup_Report_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.error(e.toString()))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isGeneratingReport = false);
+    }
+  }
+
   Color _typeColor(FollowupType type) {
     if (_selectedInactivityMonths != null) return Colors.red.shade700;
     switch (type) {
@@ -72,6 +119,18 @@ class _FollowupsReportPageState extends State<FollowupsReportPage>
         return Colors.purple.shade600;
       case FollowupType.onlineCall:
         return Colors.teal.shade600;
+      case FollowupType.birthday:
+        return Colors.orange.shade600;
+      case FollowupType.condolence:
+        return Colors.blueGrey.shade600;
+      case FollowupType.message:
+        return Colors.indigo.shade600;
+      case FollowupType.greeting:
+        return Colors.amber.shade600;
+      case FollowupType.image:
+        return Colors.deepOrange.shade600;
+      case FollowupType.unSpecified:
+        return Colors.grey.shade600;
       default:
         return Colors.grey.shade600;
     }
@@ -88,6 +147,18 @@ class _FollowupsReportPageState extends State<FollowupsReportPage>
         return l10n.typeMeeting;
       case FollowupType.onlineCall:
         return l10n.typeOnline;
+      case FollowupType.birthday:
+        return l10n.typeBirthday;
+      case FollowupType.condolence:
+        return l10n.typeCondolence;
+      case FollowupType.message:
+        return l10n.typeMessage;
+      case FollowupType.greeting:
+        return l10n.typeGreeting;
+      case FollowupType.image:
+        return l10n.typeImage;
+      case FollowupType.unSpecified:
+        return l10n.unSpecified;
       default:
         return l10n.typeOther;
     }
@@ -104,6 +175,18 @@ class _FollowupsReportPageState extends State<FollowupsReportPage>
         return Icons.church;
       case FollowupType.onlineCall:
         return Icons.video_call;
+      case FollowupType.birthday:
+        return Icons.cake;
+      case FollowupType.condolence:
+        return Icons.favorite;
+      case FollowupType.message:
+        return Icons.message;
+      case FollowupType.greeting:
+        return Icons.celebration;
+      case FollowupType.image:
+        return Icons.image;
+      case FollowupType.unSpecified:
+        return Icons.help_outline;
       default:
         return Icons.note;
     }
@@ -119,6 +202,20 @@ class _FollowupsReportPageState extends State<FollowupsReportPage>
       appBar: AppBar(
         title: Text(l10n.followupReport),
         actions: [
+          BlocBuilder<FollowupBloc, FollowupState>(
+            builder: (context, state) {
+              if (state is FollowupLoaded && state.followups.isNotEmpty) {
+                return IconButton(
+                  icon: _isGeneratingReport 
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.picture_as_pdf),
+                  onPressed: _isGeneratingReport ? null : () => _exportToPdf(state.followups, l10n),
+                  tooltip: l10n.exportToPdf,
+                );
+              }
+              return const SizedBox();
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () => _fetchFollowups(forceSync: true),

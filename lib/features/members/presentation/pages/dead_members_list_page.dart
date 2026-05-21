@@ -152,7 +152,7 @@ class _DeadMembersListPageState extends State<DeadMembersListPage> {
     TemplateModel template,
     String method,
   ) async {
-    final rawMessage = template.content.replaceAll('{MemberName}', member.name);
+    final rawMessage = template.content.replaceAll('{MemberName}', member.name).replaceAll('{FirstName}', member.firstName);
     final encodedMessage = Uri.encodeComponent(rawMessage);
 
     Uri? uri;

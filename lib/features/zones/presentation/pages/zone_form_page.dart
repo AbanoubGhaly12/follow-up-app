@@ -102,7 +102,7 @@ class _ZoneFormPageState extends State<ZoneFormPage> {
                 TextFormField(
                   controller: _tagController,
                   decoration: InputDecoration(
-                    labelText: l10n.tag,
+                    labelText: l10n.zoneTag,
                   ),
                   readOnly: true,
                 ),

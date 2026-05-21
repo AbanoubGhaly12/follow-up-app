@@ -55,25 +55,42 @@ class MemberRepository {
     ''';
 
     final List<Map<String, dynamic>> maps = await db.rawQuery(query, whereArgs);
-    
+
     if (maps.isEmpty && familyId != null) {
       // Lookup hierarchy to fetch from Firestore
-      final familyRows = await db.query('families', where: 'id = ?', whereArgs: [familyId]);
+      final familyRows = await db.query(
+        'families',
+        where: 'id = ?',
+        whereArgs: [familyId],
+      );
       if (familyRows.isNotEmpty) {
         final streetId = familyRows.first['street_id'] as String;
-        final streetRows = await db.query('streets', where: 'id = ?', whereArgs: [streetId]);
+        final streetRows = await db.query(
+          'streets',
+          where: 'id = ?',
+          whereArgs: [streetId],
+        );
         if (streetRows.isNotEmpty) {
           final zoneId = streetRows.first['zone_id'] as String;
-          final remoteMembers = await _syncService.fetchMembers(zoneId, streetId, familyId);
+          final remoteMembers = await _syncService.fetchMembers(
+            zoneId,
+            streetId,
+            familyId,
+          );
           for (var memberData in remoteMembers) {
-            final memberModel = MemberModel.fromFirestore(memberData['id'], memberData);
+            final memberModel = MemberModel.fromFirestore(
+              memberData['id'],
+              memberData,
+            );
             await db.insert(
               'members',
               memberModel.toMap(),
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
           }
-          return remoteMembers.map((m) => MemberModel.fromFirestore(m['id'], m)).toList();
+          return remoteMembers
+              .map((m) => MemberModel.fromFirestore(m['id'], m))
+              .toList();
         }
       }
     }
@@ -85,7 +102,7 @@ class MemberRepository {
 
   Future<void> addMember(MemberModel member) async {
     final db = await _databaseHelper.database;
-    
+
     if (member.tag.trim().isNotEmpty) {
       final existing = await db.query(
         'members',
@@ -98,22 +115,40 @@ class MemberRepository {
     }
 
     final connectivityResults = await Connectivity().checkConnectivity();
-    final isOnline = connectivityResults.isNotEmpty && !connectivityResults.contains(ConnectivityResult.none);
-    
+    final isOnline =
+        connectivityResults.isNotEmpty &&
+        !connectivityResults.contains(ConnectivityResult.none);
+
     String streetId = '';
     String zoneId = '';
-    
-    final familyRows = await db.query('families', where: 'id = ?', whereArgs: [member.familyId]);
+
+    final familyRows = await db.query(
+      'families',
+      where: 'id = ?',
+      whereArgs: [member.familyId],
+    );
     if (familyRows.isNotEmpty) {
       streetId = familyRows.first['street_id'] as String;
-      final streetRows = await db.query('streets', where: 'id = ?', whereArgs: [streetId]);
+      final streetRows = await db.query(
+        'streets',
+        where: 'id = ?',
+        whereArgs: [streetId],
+      );
       if (streetRows.isNotEmpty) {
         zoneId = streetRows.first['zone_id'] as String;
       }
     }
-    
-    if (isOnline && member.tag.trim().isNotEmpty && zoneId.isNotEmpty && streetId.isNotEmpty) {
-      final remoteExists = await _syncService.doesMemberTagExist(member.tag, zoneId, streetId, member.familyId);
+
+    if (isOnline &&
+        member.tag.trim().isNotEmpty &&
+        zoneId.isNotEmpty &&
+        streetId.isNotEmpty) {
+      final remoteExists = await _syncService.doesMemberTagExist(
+        member.tag,
+        zoneId,
+        streetId,
+        member.familyId,
+      );
       if (remoteExists) {
         throw Exception('Member with this tag already exists in Cloud.');
       }
@@ -126,15 +161,19 @@ class MemberRepository {
       finalMember.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-    
+
     if (isOnline && zoneId.isNotEmpty && streetId.isNotEmpty) {
-      await _syncService.pushMember(finalMember.toFirestore()..['id'] = finalMember.id, streetId, zoneId);
+      await _syncService.pushMember(
+        finalMember.toFirestore()..['id'] = finalMember.id,
+        streetId,
+        zoneId,
+      );
     }
   }
 
   Future<void> updateMember(MemberModel member) async {
     final db = await _databaseHelper.database;
-    
+
     if (member.tag.trim().isNotEmpty) {
       final existing = await db.query(
         'members',
@@ -147,15 +186,25 @@ class MemberRepository {
     }
 
     final connectivityResults = await Connectivity().checkConnectivity();
-    final isOnline = connectivityResults.isNotEmpty && !connectivityResults.contains(ConnectivityResult.none);
-    
+    final isOnline =
+        connectivityResults.isNotEmpty &&
+        !connectivityResults.contains(ConnectivityResult.none);
+
     String streetId = '';
     String zoneId = '';
-    
-    final familyRows = await db.query('families', where: 'id = ?', whereArgs: [member.familyId]);
+
+    final familyRows = await db.query(
+      'families',
+      where: 'id = ?',
+      whereArgs: [member.familyId],
+    );
     if (familyRows.isNotEmpty) {
       streetId = familyRows.first['street_id'] as String;
-      final streetRows = await db.query('streets', where: 'id = ?', whereArgs: [streetId]);
+      final streetRows = await db.query(
+        'streets',
+        where: 'id = ?',
+        whereArgs: [streetId],
+      );
       if (streetRows.isNotEmpty) {
         zoneId = streetRows.first['zone_id'] as String;
       }
@@ -169,26 +218,42 @@ class MemberRepository {
       where: 'id = ?',
       whereArgs: [finalMember.id],
     );
-    
+
     if (isOnline && zoneId.isNotEmpty && streetId.isNotEmpty) {
-      await _syncService.pushMember(finalMember.toFirestore()..['id'] = finalMember.id, streetId, zoneId);
+      await _syncService.pushMember(
+        finalMember.toFirestore()..['id'] = finalMember.id,
+        streetId,
+        zoneId,
+      );
     }
   }
 
   Future<void> deleteMember(String id) async {
     final db = await _databaseHelper.database;
-    final memberRows = await db.query('members', where: 'id = ?', whereArgs: [id]);
+    final memberRows = await db.query(
+      'members',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
     String? familyId;
     String? streetId;
     String? zoneId;
     if (memberRows.isNotEmpty) {
       familyId = memberRows.first['family_id'] as String?;
       if (familyId != null) {
-        final familyRows = await db.query('families', where: 'id = ?', whereArgs: [familyId]);
+        final familyRows = await db.query(
+          'families',
+          where: 'id = ?',
+          whereArgs: [familyId],
+        );
         if (familyRows.isNotEmpty) {
           streetId = familyRows.first['street_id'] as String?;
           if (streetId != null) {
-            final streetRows = await db.query('streets', where: 'id = ?', whereArgs: [streetId]);
+            final streetRows = await db.query(
+              'streets',
+              where: 'id = ?',
+              whereArgs: [streetId],
+            );
             if (streetRows.isNotEmpty) {
               zoneId = streetRows.first['zone_id'] as String?;
             }
@@ -204,26 +269,30 @@ class MemberRepository {
 
   Future<void> importMembersFromCsv(List<Map<String, dynamic>> csvData) async {
     final db = await _databaseHelper.database;
-    
+
     for (var row in csvData) {
       final familyTag = row['family_tag']?.toString().trim();
       if (familyTag == null || familyTag.isEmpty) {
         continue; // Skip if no family tag
       }
-      
-      final familyRows = await db.query('families', where: 'tag = ?', whereArgs: [familyTag]);
+
+      final familyRows = await db.query(
+        'families',
+        where: 'tag = ?',
+        whereArgs: [familyTag],
+      );
       if (familyRows.isEmpty) {
         continue; // Skip if family tag isn't matched locally
       }
-      
+
       final familyId = familyRows.first['id'] as String;
-      
+
       String? parsedBirthdateStr = row['birthdate']?.toString();
       DateTime? bdate;
       if (parsedBirthdateStr != null && parsedBirthdateStr.isNotEmpty) {
         bdate = DateTime.tryParse(parsedBirthdateStr);
       }
-      
+
       final member = MemberModel(
         id: const Uuid().v4(),
         familyId: familyId,
@@ -233,11 +302,16 @@ class MemberRepository {
         mobileNumber: row['mobile_number']?.toString() ?? '',
         email: row['email']?.toString() ?? '',
         confessionFather: row['confession_father']?.toString() ?? '',
-        confessionFatherChurchName: row['confession_father_church_name']?.toString() ?? '',
+        confessionFatherChurchName:
+            row['confession_father_church_name']?.toString() ?? '',
         nationalId: row['national_id']?.toString() ?? '',
         belongToChurchName: row['belong_to_church_name']?.toString() ?? '',
-        isDead: row['is_dead']?.toString().toLowerCase() == 'true' || row['is_dead'] == '1',
-        isFamilyHead: row['is_family_head']?.toString().toLowerCase() == 'true' || row['is_family_head'] == '1',
+        isDead:
+            row['is_dead']?.toString().toLowerCase() == 'true' ||
+            row['is_dead'] == '1',
+        isFamilyHead:
+            row['is_family_head']?.toString().toLowerCase() == 'true' ||
+            row['is_family_head'] == '1',
         maritalStatus: MaritalStatus.single,
         collegeYear: CollegeYear.PRIM,
         profession: row['profession']?.toString() ?? '',
@@ -246,8 +320,9 @@ class MemberRepository {
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
         isSynced: false,
+        firstName: row['name']?.toString().split(' ').first ?? 'Unnamed',
       );
-      
+
       try {
         await addMember(member);
       } catch (e) {
@@ -261,45 +336,64 @@ class MemberRepository {
   Future<void> syncOfflineMembers() async {
     final db = await _databaseHelper.database;
     final connectivityResults = await Connectivity().checkConnectivity();
-    final isOnline = connectivityResults.isNotEmpty && !connectivityResults.contains(ConnectivityResult.none);
-    
+    final isOnline =
+        connectivityResults.isNotEmpty &&
+        !connectivityResults.contains(ConnectivityResult.none);
+
     if (!isOnline) {
       throw Exception('network_unavailable');
     }
-    
+
     final List<Map<String, dynamic>> offlineMaps = await db.query(
       'members',
       where: 'is_synced = ? OR is_synced IS NULL',
       whereArgs: [0],
     );
-    
+
     for (var map in offlineMaps) {
       var member = MemberModel.fromMap(map);
-      
+
       String streetId = '';
       String zoneId = '';
-      
-      final familyRows = await db.query('families', where: 'id = ?', whereArgs: [member.familyId]);
+
+      final familyRows = await db.query(
+        'families',
+        where: 'id = ?',
+        whereArgs: [member.familyId],
+      );
       if (familyRows.isNotEmpty) {
         streetId = familyRows.first['street_id'] as String;
-        final streetRows = await db.query('streets', where: 'id = ?', whereArgs: [streetId]);
+        final streetRows = await db.query(
+          'streets',
+          where: 'id = ?',
+          whereArgs: [streetId],
+        );
         if (streetRows.isNotEmpty) {
           zoneId = streetRows.first['zone_id'] as String;
         }
       }
-      
+
       if (zoneId.isEmpty || streetId.isEmpty) continue;
-      
-      final remoteExists = await _syncService.doesMemberTagExist(member.tag, zoneId, streetId, member.familyId);
+
+      final remoteExists = await _syncService.doesMemberTagExist(
+        member.tag,
+        zoneId,
+        streetId,
+        member.familyId,
+      );
       if (remoteExists) {
         await db.delete('members', where: 'id = ?', whereArgs: [member.id]);
         continue;
       }
-      
+
       member = member.copyWith(isSynced: true);
-      
-      await _syncService.pushMember(member.toFirestore()..['id'] = member.id, streetId, zoneId);
-      
+
+      await _syncService.pushMember(
+        member.toFirestore()..['id'] = member.id,
+        streetId,
+        zoneId,
+      );
+
       await db.update(
         'members',
         member.toMap(),

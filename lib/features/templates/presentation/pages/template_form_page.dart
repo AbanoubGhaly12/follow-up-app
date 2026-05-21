@@ -136,12 +136,24 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
                     "Content",
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  ActionChip(
-                    avatar: const Icon(Icons.add, size: 16),
-                    label: const Text("Insert {MemberName}"),
-                    onPressed: () => _insertPlaceholder("{MemberName}"),
-                    backgroundColor: Colors.blue.shade100,
-                    side: BorderSide.none,
+                  Row(
+                    children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.add, size: 16),
+                        label: const Text("Insert {MemberName}"),
+                        onPressed: () => _insertPlaceholder("{MemberName}"),
+                        backgroundColor: Colors.blue.shade100,
+                        side: BorderSide.none,
+                      ),
+                      const SizedBox(width: 8),
+                      ActionChip(
+                        avatar: const Icon(Icons.add, size: 16),
+                        label: const Text("Insert {FirstName}"),
+                        onPressed: () => _insertPlaceholder("{FirstName}"),
+                        backgroundColor: Colors.blue.shade100,
+                        side: BorderSide.none,
+                      ),
+                    ],
                   ),
                 ],
               ),

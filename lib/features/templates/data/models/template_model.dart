@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
 
-enum TemplateType { birthday, marriage, condolences, generic }
+enum TemplateType { birthday, marriage, condolences, generic, unSpecified }
 
 class TemplateModel extends Equatable {
   final String id;
@@ -28,6 +28,7 @@ class TemplateModel extends Equatable {
       title: map['title'] as String,
       type: TemplateType.values.firstWhere(
         (e) => e.toString().split('.').last == map['type'],
+        orElse: () => TemplateType.unSpecified,
       ),
       content: map['content'] as String,
       createdAt: DateTime.parse(map['created_at'] as String),

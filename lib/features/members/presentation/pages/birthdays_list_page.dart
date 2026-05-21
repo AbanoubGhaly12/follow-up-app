@@ -156,7 +156,7 @@ class _BirthdaysListPageState extends State<BirthdaysListPage> {
     TemplateModel template,
     String method,
   ) async {
-    final rawMessage = template.content.replaceAll('{MemberName}', member.name);
+    final rawMessage = template.content.replaceAll('{MemberName}', member.name).replaceAll('{FirstName}', member.firstName);
     final encodedMessage = Uri.encodeComponent(rawMessage);
 
     Uri? uri;
