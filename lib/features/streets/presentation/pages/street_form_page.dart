@@ -73,10 +73,11 @@ class _StreetFormPageState extends State<StreetFormPage> {
       appBar: AppBar(
         title: Text(widget.street == null ? l10n.addStreet : l10n.editStreet),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
           child: Column(
             children: [
               TextFormField(
@@ -166,6 +167,7 @@ class _StreetFormPageState extends State<StreetFormPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

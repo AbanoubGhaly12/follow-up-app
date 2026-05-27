@@ -75,69 +75,71 @@ class _FamiliesListPageState extends State<FamiliesListPage> {
           ),
         ],
       ),
-      body: BlocBuilder<FamilyBloc, FamilyState>(
-        builder: (context, state) {
-          if (state is FamilyLoading) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (state is FamilyLoaded) {
-            final filteredFamilies = state.families.where((family) {
-              final query = _searchQuery.toLowerCase();
-              return family.familyHead.toLowerCase().contains(query) ||
-                  family.landline.toLowerCase().contains(query);
-            }).toList();
-
-            return Column(
-              children: [
-                _buildSearchBar(l10n, theme),
-                Expanded(
-                  child: filteredFamilies.isEmpty
-                      ? _buildEmptyState(l10n, theme)
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            if (constraints.maxWidth < 600) {
-                              return ListView.builder(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                                itemCount: filteredFamilies.length,
-                                itemBuilder: (context, index) {
-                                  return _buildAnimatedCard(
-                                    index,
-                                    filteredFamilies[index],
-                                    l10n,
-                                    theme,
-                                  );
-                                },
-                              );
-                            } else {
-                              final crossAxisCount = constraints.maxWidth < 900 ? 2 : 3;
-                              return GridView.builder(
-                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
-                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  childAspectRatio: 1.4,
-                                  crossAxisSpacing: 16,
-                                  mainAxisSpacing: 16,
-                                ),
-                                itemCount: filteredFamilies.length,
-                                itemBuilder: (context, index) {
-                                  return _buildAnimatedCard(
-                                    index,
-                                    filteredFamilies[index],
-                                    l10n,
-                                    theme,
-                                  );
-                                },
-                              );
-                            }
-                          },
-                        ),
-                ),
-              ],
-            );
-          } else if (state is FamilyError) {
-            return Center(child: Text(l10n.error(state.message)));
-          }
-          return Center(child: Text(l10n.initialState));
-        },
+      body: SafeArea(
+        child: BlocBuilder<FamilyBloc, FamilyState>(
+          builder: (context, state) {
+            if (state is FamilyLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (state is FamilyLoaded) {
+              final filteredFamilies = state.families.where((family) {
+                final query = _searchQuery.toLowerCase();
+                return family.familyHead.toLowerCase().contains(query) ||
+                    family.landline.toLowerCase().contains(query);
+              }).toList();
+  
+              return Column(
+                children: [
+                  _buildSearchBar(l10n, theme),
+                  Expanded(
+                    child: filteredFamilies.isEmpty
+                        ? _buildEmptyState(l10n, theme)
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth < 600) {
+                                return ListView.builder(
+                                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                                  itemCount: filteredFamilies.length,
+                                  itemBuilder: (context, index) {
+                                    return _buildAnimatedCard(
+                                      index,
+                                      filteredFamilies[index],
+                                      l10n,
+                                      theme,
+                                    );
+                                  },
+                                );
+                              } else {
+                                final crossAxisCount = constraints.maxWidth < 900 ? 2 : 3;
+                                return GridView.builder(
+                                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: crossAxisCount,
+                                    childAspectRatio: 1.4,
+                                    crossAxisSpacing: 16,
+                                    mainAxisSpacing: 16,
+                                  ),
+                                  itemCount: filteredFamilies.length,
+                                  itemBuilder: (context, index) {
+                                    return _buildAnimatedCard(
+                                      index,
+                                      filteredFamilies[index],
+                                      l10n,
+                                      theme,
+                                    );
+                                  },
+                                );
+                              }
+                            },
+                          ),
+                  ),
+                ],
+              );
+            } else if (state is FamilyError) {
+              return Center(child: Text(l10n.error(state.message)));
+            }
+            return Center(child: Text(l10n.initialState));
+          },
+        ),
       ),
       floatingActionButton: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, authState) {

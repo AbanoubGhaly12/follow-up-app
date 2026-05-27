@@ -279,5 +279,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "invalidPhoneNumber": "Invalid phone number. Must be 11 digits (starts with 01) or format +201XXXXXXXXX"
 }

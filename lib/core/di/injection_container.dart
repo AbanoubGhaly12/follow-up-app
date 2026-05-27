@@ -1,6 +1,8 @@
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../database/database_helper.dart';
 import '../sync/firestore_sync_service.dart';
+import '../sync/data_sync_service.dart';
 import '../../features/auth/data/repositories/auth_repository.dart';
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
 import '../../features/auth/presentation/cubit/user_cubit.dart';
@@ -30,12 +32,23 @@ Future<void> init() async {
   final dbHelper = DatabaseHelper();
   sl.registerLazySingleton(() => dbHelper);
 
+  // SharedPreferences
+  final prefs = await SharedPreferences.getInstance();
+  sl.registerLazySingleton(() => prefs);
+
   // Firebase Services
   sl.registerLazySingleton(() => FirestoreSyncService());
   sl.registerLazySingleton(() => AuthRepository());
 
+  // Data Sync Service
+  sl.registerLazySingleton(() => DataSyncService(
+        prefs: sl(),
+        dbHelper: sl(),
+        firestoreSyncService: sl(),
+      ));
+
   // Auth
-  sl.registerFactory(() => AuthCubit(authRepository: sl()));
+  sl.registerFactory(() => AuthCubit(authRepository: sl(), syncService: sl()));
   sl.registerFactory(() => UserCubit(sl(), sl()));
 
   // Repositories

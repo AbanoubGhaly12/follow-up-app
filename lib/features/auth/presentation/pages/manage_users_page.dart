@@ -18,8 +18,9 @@ class ManageUsersPage extends StatelessWidget {
       appBar: AppBar(
         title: Text(l10n.manageUsers),
       ),
-      body: BlocBuilder<UserCubit, UserState>(
-        builder: (context, state) {
+      body: SafeArea(
+        child: BlocBuilder<UserCubit, UserState>(
+          builder: (context, state) {
           if (state is UserLoading) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -68,6 +69,7 @@ class ManageUsersPage extends StatelessWidget {
           }
           return const SizedBox();
         },
+      ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/users/add'),
@@ -123,8 +125,9 @@ class _AddUserPageState extends State<AddUserPage> {
       appBar: AppBar(
         title: Text(l10n.addNewUser),
       ),
-      body: BlocListener<UserCubit, UserState>(
-        listener: (context, state) {
+      body: SafeArea(
+        child: BlocListener<UserCubit, UserState>(
+          listener: (context, state) {
           if (state is UsersLoaded) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(l10n.userCreatedSuccess)),
@@ -200,6 +203,7 @@ class _AddUserPageState extends State<AddUserPage> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

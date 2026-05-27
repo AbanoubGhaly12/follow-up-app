@@ -126,135 +126,137 @@ class _ZonesListPageState extends State<ZonesListPage> {
           ),
         ],
       ),
-      body: BlocConsumer<ZoneBloc, ZoneState>(
-        listener: (context, state) {
-          if (state is ZoneError) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
-            );
-          }
-        },
-        builder: (context, state) {
-          if (state is ZoneLoading) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (state is ZoneLoaded) {
-            final filteredZones =
-                state.zones.where((zone) {
-                  return zone.name.toLowerCase().contains(
-                    _searchQuery.toLowerCase(),
-                  );
-                }).toList();
-
-            if (filteredZones.isEmpty) {
+      body: SafeArea(
+        child: BlocConsumer<ZoneBloc, ZoneState>(
+          listener: (context, state) {
+            if (state is ZoneError) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(state.message)),
+              );
+            }
+          },
+          builder: (context, state) {
+            if (state is ZoneLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (state is ZoneLoaded) {
+              final filteredZones =
+                  state.zones.where((zone) {
+                    return zone.name.toLowerCase().contains(
+                      _searchQuery.toLowerCase(),
+                    );
+                  }).toList();
+  
+              if (filteredZones.isEmpty) {
+                return Column(
+                  children: [
+                    _buildSearchBar(l10n),
+                    Expanded(child: Center(child: Text(l10n.noZonesFound))),
+                  ],
+                );
+              }
               return Column(
                 children: [
                   _buildSearchBar(l10n),
-                  Expanded(child: Center(child: Text(l10n.noZonesFound))),
-                ],
-              );
-            }
-            return Column(
-              children: [
-                _buildSearchBar(l10n),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: filteredZones.length,
-                    itemBuilder: (context, index) {
-                      final zone = filteredZones[index];
-                      return Card(
-                        elevation: 4,
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Container(
-                          decoration: BoxDecoration(
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: filteredZones.length,
+                      itemBuilder: (context, index) {
+                        final zone = filteredZones[index];
+                        return Card(
+                          elevation: 4,
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
-                            border: Border(
-                              left: BorderSide(
-                                color: Colors.blue.shade700,
-                                width: 6,
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border(
+                                left: BorderSide(
+                                  color: Colors.blue.shade700,
+                                  width: 6,
+                                ),
                               ),
                             ),
-                          ),
-                          child: ListTile(
-                            title: Text(zone.name),
-                            subtitle: Text(zone.tag),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.visibility,
-                                    color: Colors.teal,
+                            child: ListTile(
+                              title: Text(zone.name),
+                              subtitle: Text(zone.tag),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.visibility,
+                                      color: Colors.teal,
+                                    ),
+                                    onPressed: () {
+                                      DetailViewSheet.show(
+                                        context,
+                                        title: zone.name,
+                                        items: [
+                                          DetailItem(l10n.name, zone.name),
+                                          DetailItem(l10n.zoneTag, zone.tag),
+                                          DetailItem(
+                                            l10n.description,
+                                            zone.description ?? '',
+                                          ),
+                                          DetailItem(
+                                            l10n.admins,
+                                            zone.zoneAdmins.join(', '),
+                                          ),
+                                        ],
+                                      );
+                                    },
                                   ),
-                                  onPressed: () {
-                                    DetailViewSheet.show(
-                                      context,
-                                      title: zone.name,
-                                      items: [
-                                        DetailItem(l10n.name, zone.name),
-                                        DetailItem(l10n.zoneTag, zone.tag),
-                                        DetailItem(
-                                          l10n.description,
-                                          zone.description ?? '',
+                                  BlocBuilder<AuthCubit, AuthState>(
+                                    builder: (context, authState) {
+                                      final isSuperAdmin = (authState is AuthAuthenticated) && (authState.profile?.isSuperAdmin ?? false);
+                                      if (!isSuperAdmin || widget.showOnlyOtherZones) return const SizedBox();
+                                      return IconButton(
+                                        icon: const Icon(
+                                          Icons.edit,
+                                          color: Colors.blue,
                                         ),
-                                        DetailItem(
-                                          l10n.admins,
-                                          zone.zoneAdmins.join(', '),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                                BlocBuilder<AuthCubit, AuthState>(
-                                  builder: (context, authState) {
-                                    final isSuperAdmin = (authState is AuthAuthenticated) && (authState.profile?.isSuperAdmin ?? false);
-                                    if (!isSuperAdmin || widget.showOnlyOtherZones) return const SizedBox();
-                                    return IconButton(
-                                      icon: const Icon(
-                                        Icons.edit,
-                                        color: Colors.blue,
-                                      ),
-                                      onPressed: () {
-                                        context.push('/zones/edit', extra: zone);
-                                      },
-                                    );
-                                  },
-                                ),
-                              ],
+                                        onPressed: () {
+                                          context.push('/zones/edit', extra: zone);
+                                        },
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                              onTap: () {
+                                context.push('/zones/${zone.id}?other=${widget.showOnlyOtherZones}');
+                              },
+                              onLongPress: () {
+                                if (widget.showOnlyOtherZones) return;
+                                final authState = context.read<AuthCubit>().state;
+                                final isSuperAdmin = (authState is AuthAuthenticated) && (authState.profile?.isSuperAdmin ?? false);
+                                if (isSuperAdmin) {
+                                  context.push('/zones/edit', extra: zone);
+                                }
+                              },
                             ),
-                            onTap: () {
-                              context.push('/zones/${zone.id}?other=${widget.showOnlyOtherZones}');
-                            },
-                            onLongPress: () {
-                              if (widget.showOnlyOtherZones) return;
-                              final authState = context.read<AuthCubit>().state;
-                              final isSuperAdmin = (authState is AuthAuthenticated) && (authState.profile?.isSuperAdmin ?? false);
-                              if (isSuperAdmin) {
-                                context.push('/zones/edit', extra: zone);
-                              }
-                            },
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
-            );
-          } else if (state is ZoneError) {
-            return Center(child: Text(l10n.error(state.message)));
-          }
-          // Default when not loading/loaded (e.g., initial or error but we already show snackbar)
-          if (state is ZoneInitial) {
-            return Center(child: Text(l10n.initialState));
-          }
-          return const Center(child: CircularProgressIndicator());
-        },
+                ],
+              );
+            } else if (state is ZoneError) {
+              return Center(child: Text(l10n.error(state.message)));
+            }
+            // Default when not loading/loaded (e.g., initial or error but we already show snackbar)
+            if (state is ZoneInitial) {
+              return Center(child: Text(l10n.initialState));
+            }
+            return const Center(child: CircularProgressIndicator());
+          },
+        ),
       ),
       floatingActionButton: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, authState) {

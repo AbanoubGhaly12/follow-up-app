@@ -88,11 +88,12 @@ class _ImportDataPageState extends State<ImportDataPage> {
       appBar: AppBar(
         title: Text(l10n.importData),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -146,6 +147,7 @@ class _ImportDataPageState extends State<ImportDataPage> {
             ],
           ],
         ),
+      ),
       ),
     );
   }

@@ -105,13 +105,14 @@ class _FollowupFormPageState extends State<FollowupFormPage> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.addFollowup)),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               if (widget.memberName != null) ...[
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -208,6 +209,7 @@ class _FollowupFormPageState extends State<FollowupFormPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

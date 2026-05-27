@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
+import '../../../../core/utils/phone_validator.dart';
 import '../../../families/data/models/family_model.dart';
 import '../../../families/presentation/bloc/family_bloc.dart';
 import '../../../followups/data/models/followup_model.dart';
@@ -155,11 +156,23 @@ class _DeadMembersListPageState extends State<DeadMembersListPage> {
     final rawMessage = template.content.replaceAll('{MemberName}', member.name).replaceAll('{FirstName}', member.firstName);
     final encodedMessage = Uri.encodeComponent(rawMessage);
 
+    final formatted = formatPhoneNumber(familyPhone);
+    if (!isValidPhoneNumber(formatted)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.invalidPhoneNumber),
+          ),
+        );
+      }
+      return;
+    }
+
     Uri? uri;
     if (method == 'sms') {
-      uri = Uri.parse('sms:$familyPhone?body=$encodedMessage');
+      uri = Uri.parse('sms:$formatted?body=$encodedMessage');
     } else if (method == 'whatsapp') {
-      final phone = familyPhone.replaceAll(RegExp(r'[^0-9]'), '');
+      final phone = formatted.startsWith('+') ? formatted.substring(1) : formatted;
       uri = Uri.parse('https://wa.me/$phone?text=$encodedMessage');
     }
 
@@ -218,10 +231,11 @@ class _DeadMembersListPageState extends State<DeadMembersListPage> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildSearchBar(l10n),
-          _buildFilterToggle(l10n),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildSearchBar(l10n),
+            _buildFilterToggle(l10n),
           Expanded(
             child: BlocBuilder<FamilyBloc, FamilyState>(
               builder: (context, familyState) {
@@ -350,6 +364,7 @@ class _DeadMembersListPageState extends State<DeadMembersListPage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

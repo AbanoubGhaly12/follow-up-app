@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import '../../../../core/utils/phone_validator.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../data/models/member_model.dart';
@@ -176,9 +177,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
         tag: widget.member?.tag ?? 'MEMBER-${const Uuid().v4()}',
         isFamilyHead: _isFamilyHead,
         birthdate: _birthdate,
-        mobileNumber: _mobileController.text.startsWith('+20')
-            ? _mobileController.text 
-            : '+20${_mobileController.text}',
+        mobileNumber: formatPhoneNumber(_mobileController.text),
         email: _emailController.text,
         confessionFather: _confessiFatherController.text,
         confessionFatherChurchName: _confessiFatherChurchController.text,
@@ -211,10 +210,11 @@ class _MemberFormPageState extends State<MemberFormPage> {
       appBar: AppBar(
         title: Text(widget.member == null ? l10n.addMember : l10n.editMember),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -263,8 +263,16 @@ class _MemberFormPageState extends State<MemberFormPage> {
                 ),
                 keyboardType: TextInputType.number,
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
                 ],
+                validator: (value) {
+                  if (value != null && value.trim().isNotEmpty) {
+                    if (!isValidPhoneNumber(value)) {
+                      return l10n.invalidPhoneNumber;
+                    }
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -446,6 +454,7 @@ class _MemberFormPageState extends State<MemberFormPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

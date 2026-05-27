@@ -122,179 +122,181 @@ class _FollowupHistoryPageState extends State<FollowupHistoryPage> {
               : l10n.followups,
         ),
       ),
-      body: BlocBuilder<FollowupBloc, FollowupState>(
-        builder: (context, state) {
-          if (state is FollowupLoading) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (state is FollowupLoaded) {
-            if (state.followups.isEmpty) {
-              return Center(child: Text(l10n.noFollowupsFound));
-            }
-            return ListView.builder(
-              padding: const EdgeInsets.only(top: 8),
-              itemCount: state.followups.length,
-              itemBuilder: (context, index) {
-                final followup = state.followups[index];
-                final typeColor = _typeColor(followup.type);
-                final typeIcon = _typeIcon(followup.type);
-                final typeLabel = _getTypeLabel(followup.type, l10n);
-
-                return Card(
-                  elevation: 4,
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border(
-                        left: BorderSide(color: typeColor, width: 6),
-                      ),
+      body: SafeArea(
+        child: BlocBuilder<FollowupBloc, FollowupState>(
+          builder: (context, state) {
+            if (state is FollowupLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (state is FollowupLoaded) {
+              if (state.followups.isEmpty) {
+                return Center(child: Text(l10n.noFollowupsFound));
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.only(top: 8),
+                itemCount: state.followups.length,
+                itemBuilder: (context, index) {
+                  final followup = state.followups[index];
+                  final typeColor = _typeColor(followup.type);
+                  final typeIcon = _typeIcon(followup.type);
+                  final typeLabel = _getTypeLabel(followup.type, l10n);
+  
+                  return Card(
+                    elevation: 4,
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
                     ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border(
+                          left: BorderSide(color: typeColor, width: 6),
+                        ),
                       ),
-                      leading: CircleAvatar(
-                        backgroundColor: typeColor.withAlpha(38), // ~0.15 * 255
-                        child: Icon(typeIcon, color: typeColor),
-                      ),
-                      title: Text(
-                        typeLabel,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (followup.memberName != null) ...[
-                              Row(
-                                children: [
-                                  const Icon(
-                                    Icons.person,
-                                    size: 14,
-                                    color: Colors.blue,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    followup.memberName!,
-                                    style: const TextStyle(
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        leading: CircleAvatar(
+                          backgroundColor: typeColor.withAlpha(38), // ~0.15 * 255
+                          child: Icon(typeIcon, color: typeColor),
+                        ),
+                        title: Text(
+                          typeLabel,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (followup.memberName != null) ...[
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.person,
+                                      size: 14,
                                       color: Colors.blue,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      followup.memberName!,
+                                      style: const TextStyle(
+                                        color: Colors.blue,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                              ],
+                              Text(
+                                dateFormat.format(followup.followupDate),
+                                style: TextStyle(
+                                  color: Colors.grey.shade600,
+                                  fontSize: 12,
+                                ),
                               ),
                               const SizedBox(height: 4),
-                            ],
-                            Text(
-                              dateFormat.format(followup.followupDate),
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 12,
+                              Text(
+                                followup.notes,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
                               ),
+                            ],
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(
+                                Icons.visibility,
+                                color: Colors.teal,
+                              ),
+                              onPressed: () {
+                                DetailViewSheet.show(
+                                  context,
+                                  title: typeLabel,
+                                  items: [
+                                    DetailItem(l10n.followupType, typeLabel),
+                                    if (followup.memberName != null)
+                                      DetailItem(
+                                        l10n.members,
+                                        followup.memberName!,
+                                      ),
+                                    DetailItem(
+                                      l10n.followupDate,
+                                      dateFormat.format(followup.followupDate),
+                                    ),
+                                    DetailItem(
+                                      l10n.followupNotes,
+                                      followup.notes,
+                                    ),
+                                  ],
+                                );
+                              },
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              followup.notes,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
+                            BlocBuilder<AuthCubit, AuthState>(
+                              builder: (context, authState) {
+                                final isSuperAdmin = (authState is AuthAuthenticated) && (authState.profile?.isSuperAdmin ?? false);
+                                if (!isSuperAdmin || widget.isReadOnly) return const SizedBox();
+                                return IconButton(
+                                  icon: const Icon(Icons.delete, color: Colors.red),
+                                  onPressed: () {
+                                    showDialog(
+                                      context: context,
+                                      builder:
+                                          (ctx) => AlertDialog(
+                                            title: Text(l10n.delete),
+                                            content: Text(l10n.confirmDeleteFollowup),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.pop(ctx),
+                                                child: Text(l10n.cancel),
+                                              ),
+                                              TextButton(
+                                                onPressed: () {
+                                                  Navigator.pop(ctx);
+                                                  context.read<FollowupBloc>().add(
+                                                    DeleteFollowup(
+                                                      followup.id,
+                                                      widget.familyId,
+                                                    ),
+                                                  );
+                                                },
+                                                child: Text(
+                                                  l10n.delete,
+                                                  style: const TextStyle(
+                                                    color: Colors.red,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                    );
+                                  },
+                                );
+                              },
                             ),
                           ],
                         ),
                       ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(
-                              Icons.visibility,
-                              color: Colors.teal,
-                            ),
-                            onPressed: () {
-                              DetailViewSheet.show(
-                                context,
-                                title: typeLabel,
-                                items: [
-                                  DetailItem(l10n.followupType, typeLabel),
-                                  if (followup.memberName != null)
-                                    DetailItem(
-                                      l10n.members,
-                                      followup.memberName!,
-                                    ),
-                                  DetailItem(
-                                    l10n.followupDate,
-                                    dateFormat.format(followup.followupDate),
-                                  ),
-                                  DetailItem(
-                                    l10n.followupNotes,
-                                    followup.notes,
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                          BlocBuilder<AuthCubit, AuthState>(
-                            builder: (context, authState) {
-                              final isSuperAdmin = (authState is AuthAuthenticated) && (authState.profile?.isSuperAdmin ?? false);
-                              if (!isSuperAdmin || widget.isReadOnly) return const SizedBox();
-                              return IconButton(
-                                icon: const Icon(Icons.delete, color: Colors.red),
-                                onPressed: () {
-                                  showDialog(
-                                    context: context,
-                                    builder:
-                                        (ctx) => AlertDialog(
-                                          title: Text(l10n.delete),
-                                          content: Text(l10n.confirmDeleteFollowup),
-                                          actions: [
-                                            TextButton(
-                                              onPressed: () => Navigator.pop(ctx),
-                                              child: Text(l10n.cancel),
-                                            ),
-                                            TextButton(
-                                              onPressed: () {
-                                                Navigator.pop(ctx);
-                                                context.read<FollowupBloc>().add(
-                                                  DeleteFollowup(
-                                                    followup.id,
-                                                    widget.familyId,
-                                                  ),
-                                                );
-                                              },
-                                              child: Text(
-                                                l10n.delete,
-                                                style: const TextStyle(
-                                                  color: Colors.red,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                        ],
-                      ),
                     ),
-                  ),
-                );
-              },
-            );
-          } else if (state is FollowupError) {
-            return Center(child: Text(l10n.error(state.message)));
-          }
-          return Center(child: Text(l10n.initialState));
-        },
+                  );
+                },
+              );
+            } else if (state is FollowupError) {
+              return Center(child: Text(l10n.error(state.message)));
+            }
+            return Center(child: Text(l10n.initialState));
+          },
+        ),
       ),
       floatingActionButton: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, authState) {

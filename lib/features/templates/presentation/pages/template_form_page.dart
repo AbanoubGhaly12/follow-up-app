@@ -92,13 +92,14 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
 
     return Scaffold(
       appBar: AppBar(title: Text(isNew ? l10n.addTemplate : l10n.editTemplate)),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               TextFormField(
                 controller: _titleController,
                 decoration: InputDecoration(
@@ -183,6 +184,7 @@ class _TemplateFormPageState extends State<TemplateFormPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

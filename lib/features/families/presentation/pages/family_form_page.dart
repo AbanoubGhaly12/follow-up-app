@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import '../../../../core/utils/phone_validator.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../data/models/family_model.dart';
@@ -111,9 +112,7 @@ class _FamilyFormPageState extends State<FamilyFormPage> {
           streetId: widget.streetId,
           familyHead: _familyHeadController.text,
           tag: 'FAMILY-${const Uuid().v4()}',
-          mobileNumber: _mobileNumberController.text.startsWith('+2')
-              ? _mobileNumberController.text
-              : '+2${_mobileNumberController.text}',
+          mobileNumber: formatPhoneNumber(_mobileNumberController.text),
           marriageDate: _marriageDate,
           landline: _landlineController.text,
           addressInfo: address,
@@ -125,9 +124,7 @@ class _FamilyFormPageState extends State<FamilyFormPage> {
         final updatedFamily = widget.family!.copyWith(
           familyHead: _familyHeadController.text,
           tag: widget.family!.tag,
-          mobileNumber: _mobileNumberController.text.startsWith('+2')
-              ? _mobileNumberController.text
-              : '+2${_mobileNumberController.text}',
+          mobileNumber: formatPhoneNumber(_mobileNumberController.text),
           marriageDate: _marriageDate,
           landline: _landlineController.text,
           addressInfo: address,
@@ -146,11 +143,12 @@ class _FamilyFormPageState extends State<FamilyFormPage> {
       appBar: AppBar(
         title: Text(widget.family == null ? l10n.addFamily : l10n.editFamily),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: ListView(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
+            child: ListView(
             children: [
               TextFormField(
                 controller: _familyHeadController,
@@ -178,8 +176,16 @@ class _FamilyFormPageState extends State<FamilyFormPage> {
                 ),
                 keyboardType: TextInputType.number,
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9]')),
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9+]')),
                 ],
+                validator: (value) {
+                  if (value != null && value.trim().isNotEmpty) {
+                    if (!isValidPhoneNumber(value)) {
+                      return l10n.invalidPhoneNumber;
+                    }
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -303,6 +309,7 @@ class _FamilyFormPageState extends State<FamilyFormPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -1,21 +1,40 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../core/sync/data_sync_service.dart';
 import '../../data/models/user_model.dart';
 import '../../data/repositories/auth_repository.dart';
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
   final AuthRepository _authRepository;
+  final DataSyncService _syncService;
   late final StreamSubscription _authSubscription;
 
-  AuthCubit({required AuthRepository authRepository})
-      : _authRepository = authRepository,
+  AuthCubit({
+    required AuthRepository authRepository,
+    required DataSyncService syncService,
+  })  : _authRepository = authRepository,
+        _syncService = syncService,
         super(AuthInitial()) {
     _authSubscription = _authRepository.authStateChanges.listen((user) async {
       if (user != null) {
-        final profile = await _fetchOrCreateProfile(user);
-        emit(AuthAuthenticated(user, profile: profile));
+        emit(AuthLoading());
+        try {
+          final profile = await _fetchOrCreateProfile(user);
+          final alreadySynced = await _syncService.isSynced(user.uid);
+          if (!alreadySynced) {
+            await _syncService.syncAllData(
+              user.uid,
+              isSuperAdmin: profile?.isSuperAdmin ?? false,
+            );
+            await _syncService.setSynced(user.uid, true);
+          }
+          emit(AuthAuthenticated(user, profile: profile));
+        } catch (e) {
+          await _authRepository.signOut();
+          emit(AuthError("Initial sync failed: ${e.toString()}"));
+        }
       } else {
         emit(AuthUnauthenticated());
       }

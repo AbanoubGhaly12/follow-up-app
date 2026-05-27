@@ -119,116 +119,118 @@ class _StreetsListPageState extends State<StreetsListPage> {
           ),
         ],
       ),
-      body: BlocBuilder<StreetBloc, StreetState>(
-        builder: (context, state) {
-          if (state is StreetLoading) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (state is StreetLoaded) {
-            final filteredStreets =
-                state.streets.where((street) {
-                  return street.name.toLowerCase().contains(
-                    _searchQuery.toLowerCase(),
-                  );
-                }).toList();
-
-            if (filteredStreets.isEmpty) {
+      body: SafeArea(
+        child: BlocBuilder<StreetBloc, StreetState>(
+          builder: (context, state) {
+            if (state is StreetLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (state is StreetLoaded) {
+              final filteredStreets =
+                  state.streets.where((street) {
+                    return street.name.toLowerCase().contains(
+                      _searchQuery.toLowerCase(),
+                    );
+                  }).toList();
+  
+              if (filteredStreets.isEmpty) {
+                return Column(
+                  children: [
+                    _buildSearchBar(l10n),
+                    Expanded(child: Center(child: Text(l10n.noStreetsFound))),
+                  ],
+                );
+              }
               return Column(
                 children: [
                   _buildSearchBar(l10n),
-                  Expanded(child: Center(child: Text(l10n.noStreetsFound))),
-                ],
-              );
-            }
-            return Column(
-              children: [
-                _buildSearchBar(l10n),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: filteredStreets.length,
-                    itemBuilder: (context, index) {
-                      final street = filteredStreets[index];
-
-                      return Card(
-                        elevation: 4,
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Container(
-                          decoration: BoxDecoration(
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: filteredStreets.length,
+                      itemBuilder: (context, index) {
+                        final street = filteredStreets[index];
+  
+                        return Card(
+                          elevation: 4,
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
-                            border: Border(
-                              left: BorderSide(
-                                color: Colors.orange.shade700,
-                                width: 6,
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border(
+                                left: BorderSide(
+                                  color: Colors.orange.shade700,
+                                  width: 6,
+                                ),
                               ),
                             ),
-                          ),
-                          child: ListTile(
-                            title: Text(street.name),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.visibility,
-                                    color: Colors.teal,
+                            child: ListTile(
+                              title: Text(street.name),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.visibility,
+                                      color: Colors.teal,
+                                    ),
+                                    onPressed: () {
+                                      DetailViewSheet.show(
+                                        context,
+                                        title: street.name,
+                                        items: [
+                                          DetailItem(l10n.name, street.name),
+                                          DetailItem(l10n.streetTag, street.tag),
+                                          DetailItem(l10n.zoneId, street.zoneId),
+                                        ],
+                                      );
+                                    },
                                   ),
-                                  onPressed: () {
-                                    DetailViewSheet.show(
-                                      context,
-                                      title: street.name,
-                                      items: [
-                                        DetailItem(l10n.name, street.name),
-                                        DetailItem(l10n.streetTag, street.tag),
-                                        DetailItem(l10n.zoneId, street.zoneId),
-                                      ],
-                                    );
-                                  },
-                                ),
-                                BlocBuilder<AuthCubit, AuthState>(
-                                  builder: (context, authState) {
-                                    final isSuperAdmin = (authState is AuthAuthenticated) && (authState.profile?.isSuperAdmin ?? false);
-                                    if (!isSuperAdmin || widget.isReadOnly) return const SizedBox();
-                                    return IconButton(
-                                      icon: const Icon(
-                                        Icons.edit,
-                                        color: Colors.blue,
-                                      ),
-                                      onPressed: () {
-                                        context.push(
-                                          '/zones/${street.zoneId}/streets/edit',
-                                          extra: street,
-                                        );
-                                      },
-                                    );
-                                  },
-                                ),
-                              ],
+                                  BlocBuilder<AuthCubit, AuthState>(
+                                    builder: (context, authState) {
+                                      final isSuperAdmin = (authState is AuthAuthenticated) && (authState.profile?.isSuperAdmin ?? false);
+                                      if (!isSuperAdmin || widget.isReadOnly) return const SizedBox();
+                                      return IconButton(
+                                        icon: const Icon(
+                                          Icons.edit,
+                                          color: Colors.blue,
+                                        ),
+                                        onPressed: () {
+                                          context.push(
+                                            '/zones/${street.zoneId}/streets/edit',
+                                            extra: street,
+                                          );
+                                        },
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                              onTap: () {
+                                String path = '/streets/${street.id}';
+                                if (widget.isReadOnly) {
+                                  path += '?other=true';
+                                }
+                                context.push(path);
+                              },
                             ),
-                            onTap: () {
-                              String path = '/streets/${street.id}';
-                              if (widget.isReadOnly) {
-                                path += '?other=true';
-                              }
-                              context.push(path);
-                            },
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
-              ],
-            );
-          } else if (state is StreetError) {
-            return Center(child: Text(l10n.error(state.message)));
-          }
-          return Container();
-        },
+                ],
+              );
+            } else if (state is StreetError) {
+              return Center(child: Text(l10n.error(state.message)));
+            }
+            return Container();
+          },
+        ),
       ),
       floatingActionButton: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, authState) {

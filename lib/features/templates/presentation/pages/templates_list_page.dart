@@ -38,91 +38,93 @@ class _TemplatesListPageState extends State<TemplatesListPage> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.messageTemplates)),
-      body: BlocBuilder<TemplateBloc, TemplateState>(
-        builder: (context, state) {
-          if (state is TemplateLoading) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (state is TemplateLoaded) {
-            final templates = state.templates;
-
-            if (templates.isEmpty) {
-              return Center(child: Text(l10n.noTemplates));
-            }
-
-            return ListView.builder(
-              itemCount: templates.length,
-              itemBuilder: (context, index) {
-                final template = templates[index];
-
-                return Card(
-                  elevation: 4,
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Container(
-                    decoration: BoxDecoration(
+      body: SafeArea(
+        child: BlocBuilder<TemplateBloc, TemplateState>(
+          builder: (context, state) {
+            if (state is TemplateLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (state is TemplateLoaded) {
+              final templates = state.templates;
+  
+              if (templates.isEmpty) {
+                return Center(child: Text(l10n.noTemplates));
+              }
+  
+              return ListView.builder(
+                itemCount: templates.length,
+                itemBuilder: (context, index) {
+                  final template = templates[index];
+  
+                  return Card(
+                    elevation: 4,
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
-                      border: Border(
-                        left: BorderSide(
-                          color: _getBadgeColor(template.type.name),
-                          width: 6,
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border(
+                          left: BorderSide(
+                            color: _getBadgeColor(template.type.name),
+                            width: 6,
+                          ),
                         ),
                       ),
-                    ),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      title: Text(
-                        template.title,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      subtitle: Padding(
-                        padding: const EdgeInsets.only(top: 8.0),
-                        child: Text(
-                          template.content,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.grey.shade700),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
                         ),
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.edit, color: Colors.blue),
-                            onPressed: () {
-                              context.push('/templates/edit', extra: template);
-                            },
+                        title: Text(
+                          template.title,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            template.content,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Colors.grey.shade700),
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.delete, color: Colors.red),
-                            onPressed: () {
-                              context.read<TemplateBloc>().add(
-                                DeleteTemplate(template.id),
-                              );
-                            },
-                          ),
-                        ],
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.edit, color: Colors.blue),
+                              onPressed: () {
+                                context.push('/templates/edit', extra: template);
+                              },
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () {
+                                context.read<TemplateBloc>().add(
+                                  DeleteTemplate(template.id),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                        onTap: () {
+                          context.push('/templates/edit', extra: template);
+                        },
                       ),
-                      onTap: () {
-                        context.push('/templates/edit', extra: template);
-                      },
                     ),
-                  ),
-                );
-              },
-            );
-          } else if (state is TemplateError) {
-            return Center(child: Text(l10n.error(state.message)));
-          }
-          return Center(child: Text(l10n.initialState));
-        },
+                  );
+                },
+              );
+            } else if (state is TemplateError) {
+              return Center(child: Text(l10n.error(state.message)));
+            }
+            return Center(child: Text(l10n.initialState));
+          },
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         child: const Icon(Icons.add),

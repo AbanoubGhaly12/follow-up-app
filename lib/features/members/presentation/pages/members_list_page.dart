@@ -7,6 +7,7 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:csv/csv.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../../core/utils/phone_validator.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
 import '../bloc/member_bloc.dart';
@@ -53,7 +54,18 @@ class _MembersListPageState extends State<MembersListPage> {
   }
 
   Future<void> _callMember(String phone) async {
-    final uri = Uri.parse('tel:$phone');
+    final formatted = formatPhoneNumber(phone);
+    if (!isValidPhoneNumber(formatted)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.invalidPhoneNumber),
+          ),
+        );
+      }
+      return;
+    }
+    final uri = Uri.parse('tel:$formatted');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     }
@@ -223,70 +235,72 @@ class _MembersListPageState extends State<MembersListPage> {
           ),
         ],
       ),
-      body: BlocBuilder<MemberBloc, MemberState>(
-        builder: (context, state) {
-          if (state is MemberLoading) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (state is MemberLoaded) {
-            final filteredMembers = state.members.where((member) {
-              final query = _searchQuery.toLowerCase();
-              return member.name.toLowerCase().contains(query) ||
-                  member.mobileNumber.toLowerCase().contains(query);
-            }).toList();
-
-            return Column(
-              children: [
-                _buildSearchBar(l10n, theme),
-                if (widget.familyId == null) _buildFilters(l10n, theme),
-                Expanded(
-                  child: filteredMembers.isEmpty
-                      ? _buildEmptyState(l10n, theme)
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            if (constraints.maxWidth < 600) {
-                              return ListView.builder(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                                itemCount: filteredMembers.length,
-                                itemBuilder: (context, index) {
-                                  return _buildAnimatedCard(
-                                    index,
-                                    filteredMembers[index],
-                                    l10n,
-                                    theme,
-                                  );
-                                },
-                              );
-                            } else {
-                              final crossAxisCount = constraints.maxWidth < 900 ? 2 : 3;
-                              return GridView.builder(
-                                padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
-                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  childAspectRatio: 1.8,
-                                  crossAxisSpacing: 16,
-                                  mainAxisSpacing: 16,
-                                ),
-                                itemCount: filteredMembers.length,
-                                itemBuilder: (context, index) {
-                                  return _buildAnimatedCard(
-                                    index,
-                                    filteredMembers[index],
-                                    l10n,
-                                    theme,
-                                  );
-                                },
-                              );
-                            }
-                          },
-                        ),
-                ),
-              ],
-            );
-          } else if (state is MemberError) {
-            return Center(child: Text(l10n.error(state.message)));
-          }
-          return Center(child: Text(l10n.initialState));
-        },
+      body: SafeArea(
+        child: BlocBuilder<MemberBloc, MemberState>(
+          builder: (context, state) {
+            if (state is MemberLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (state is MemberLoaded) {
+              final filteredMembers = state.members.where((member) {
+                final query = _searchQuery.toLowerCase();
+                return member.name.toLowerCase().contains(query) ||
+                    member.mobileNumber.toLowerCase().contains(query);
+              }).toList();
+  
+              return Column(
+                children: [
+                  _buildSearchBar(l10n, theme),
+                  if (widget.familyId == null) _buildFilters(l10n, theme),
+                  Expanded(
+                    child: filteredMembers.isEmpty
+                        ? _buildEmptyState(l10n, theme)
+                        : LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth < 600) {
+                                return ListView.builder(
+                                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                                  itemCount: filteredMembers.length,
+                                  itemBuilder: (context, index) {
+                                    return _buildAnimatedCard(
+                                      index,
+                                      filteredMembers[index],
+                                      l10n,
+                                      theme,
+                                    );
+                                  },
+                                );
+                              } else {
+                                final crossAxisCount = constraints.maxWidth < 900 ? 2 : 3;
+                                return GridView.builder(
+                                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: crossAxisCount,
+                                    childAspectRatio: 1.4,
+                                    crossAxisSpacing: 16,
+                                    mainAxisSpacing: 16,
+                                  ),
+                                  itemCount: filteredMembers.length,
+                                  itemBuilder: (context, index) {
+                                    return _buildAnimatedCard(
+                                      index,
+                                      filteredMembers[index],
+                                      l10n,
+                                      theme,
+                                    );
+                                  },
+                                );
+                              }
+                            },
+                          ),
+                  ),
+                ],
+              );
+            } else if (state is MemberError) {
+              return Center(child: Text(l10n.error(state.message)));
+            }
+            return Center(child: Text(l10n.initialState));
+          },
+        ),
       ),
       floatingActionButton: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, authState) {

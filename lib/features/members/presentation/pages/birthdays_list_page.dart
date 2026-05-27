@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 import '../../../followups/data/models/followup_model.dart';
+import '../../../../core/utils/phone_validator.dart';
 import '../../../followups/presentation/bloc/followup_bloc.dart';
 import '../../../followups/presentation/bloc/followup_event.dart';
 import '../../../templates/data/models/template_model.dart';
@@ -145,7 +146,18 @@ class _BirthdaysListPageState extends State<BirthdaysListPage> {
   }
 
   Future<void> _callMember(String phone) async {
-    final uri = Uri.parse('tel:$phone');
+    final formatted = formatPhoneNumber(phone);
+    if (!isValidPhoneNumber(formatted)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.invalidPhoneNumber),
+          ),
+        );
+      }
+      return;
+    }
+    final uri = Uri.parse('tel:$formatted');
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     }
@@ -159,11 +171,23 @@ class _BirthdaysListPageState extends State<BirthdaysListPage> {
     final rawMessage = template.content.replaceAll('{MemberName}', member.name).replaceAll('{FirstName}', member.firstName);
     final encodedMessage = Uri.encodeComponent(rawMessage);
 
+    final formatted = formatPhoneNumber(member.mobileNumber);
+    if (!isValidPhoneNumber(formatted)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.invalidPhoneNumber),
+          ),
+        );
+      }
+      return;
+    }
+
     Uri? uri;
     if (method == 'sms') {
-      uri = Uri.parse('sms:${member.mobileNumber}?body=$encodedMessage');
+      uri = Uri.parse('sms:$formatted?body=$encodedMessage');
     } else if (method == 'whatsapp') {
-      final phone = member.mobileNumber.replaceAll(RegExp(r'[^0-9]'), '');
+      final phone = formatted.startsWith('+') ? formatted.substring(1) : formatted;
       uri = Uri.parse('https://wa.me/$phone?text=$encodedMessage');
     }
 
@@ -222,10 +246,11 @@ class _BirthdaysListPageState extends State<BirthdaysListPage> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          _buildSearchBar(l10n),
-          _buildFilterToggle(l10n),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildSearchBar(l10n),
+            _buildFilterToggle(l10n),
           Expanded(
             child: BlocBuilder<MemberBloc, MemberState>(
               builder: (context, state) {
@@ -386,6 +411,7 @@ class _BirthdaysListPageState extends State<BirthdaysListPage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

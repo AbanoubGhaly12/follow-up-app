@@ -222,8 +222,9 @@ class _FollowupsReportPageState extends State<FollowupsReportPage>
           ),
         ],
       ),
-      body: Column(
-        children: [
+      body: SafeArea(
+        child: Column(
+          children: [
           Material(
             color: theme.primaryColor,
             child: TabBar(
@@ -263,6 +264,7 @@ class _FollowupsReportPageState extends State<FollowupsReportPage>
             ),
           ),
         ],
+      ),
       ),
     );
   }

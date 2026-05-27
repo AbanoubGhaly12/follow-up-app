@@ -82,10 +82,11 @@ class _ZoneFormPageState extends State<ZoneFormPage> {
       appBar: AppBar(
         title: Text(widget.zone == null ? l10n.addZone : l10n.editZone),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Form(
+            key: _formKey,
           child: Column(
             children: [
               TextFormField(
@@ -221,6 +222,7 @@ class _ZoneFormPageState extends State<ZoneFormPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

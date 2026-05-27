@@ -35,217 +35,219 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.dashboard),
-        actions: [
-          BlocBuilder<SettingsCubit, SettingsState>(
-            builder: (context, state) {
-              return IconButton(
-                icon: const Icon(Icons.language),
-                tooltip: l10n.changeLanguage,
-                onPressed: () {
-                  context.read<SettingsCubit>().toggleLocale();
-                },
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: () {
-              final authState = context.read<AuthCubit>().state;
-              if (authState is AuthAuthenticated) {
-                context.read<DashboardCubit>().loadStats(
-                  userId: authState.user.uid,
-                  isSuperAdmin: authState.profile?.isSuperAdmin ?? false,
+    return SafeArea(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.dashboard),
+          actions: [
+            BlocBuilder<SettingsCubit, SettingsState>(
+              builder: (context, state) {
+                return IconButton(
+                  icon: const Icon(Icons.language),
+                  tooltip: l10n.changeLanguage,
+                  onPressed: () {
+                    context.read<SettingsCubit>().toggleLocale();
+                  },
                 );
-              } else {
-                context.read<DashboardCubit>().loadStats();
-              }
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: Text(l10n.logout),
-                  content: Text(l10n.logoutConfirm),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        context.read<AuthCubit>().signOut();
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: () {
+                final authState = context.read<AuthCubit>().state;
+                if (authState is AuthAuthenticated) {
+                  context.read<DashboardCubit>().loadStats(
+                    userId: authState.user.uid,
+                    isSuperAdmin: authState.profile?.isSuperAdmin ?? false,
+                  );
+                } else {
+                  context.read<DashboardCubit>().loadStats();
+                }
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout),
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: Text(l10n.logout),
+                    content: Text(l10n.logoutConfirm),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.cancel)),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(ctx);
+                          context.read<AuthCubit>().signOut();
+                        },
+                        child: Text(l10n.logout, style: const TextStyle(color: Colors.red)),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        body: BlocBuilder<DashboardCubit, DashboardState>(
+          builder: (context, state) {
+            if (state is DashboardLoading) {
+              return const Center(child: CircularProgressIndicator());
+            } else if (state is DashboardLoaded) {
+              final stats = state.stats;
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.stats,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GridView.count(
+                      crossAxisCount: 2,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
+                      childAspectRatio: 1.5,
+                      children: [
+                        _buildStatCard(
+                          context,
+                          title: l10n.totalZones,
+                          count: stats.totalZones,
+                          icon: Icons.map,
+                          color: Colors.blue.shade700,
+                        ),
+                        _buildStatCard(
+                          context,
+                          title: l10n.totalStreets,
+                          count: stats.totalStreets,
+                          icon: Icons.add_road,
+                          color: Colors.orange.shade700,
+                        ),
+                        _buildStatCard(
+                          context,
+                          title: l10n.totalFamilies,
+                          count: stats.totalFamilies,
+                          icon: Icons.family_restroom,
+                          color: Colors.green.shade700,
+                        ),
+                        _buildStatCard(
+                          context,
+                          title: l10n.totalMembers,
+                          count: stats.totalMembers,
+                          icon: Icons.people,
+                          color: Colors.purple.shade700,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+                    Text(
+                      l10n.quickActions,
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).primaryColor,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    BlocBuilder<AuthCubit, AuthState>(
+                      builder: (context, authState) {
+                        final profile = (authState is AuthAuthenticated) ? authState.profile : null;
+                        final isSubAdmin = profile?.isSubAdmin ?? false;
+                        
+                        return Column(
+                          children: [
+                            _buildActionButton(
+                              context,
+                              title: l10n.zones,
+                              icon: Icons.map,
+                              onTap: () => context.push('/zones'),
+                            ),
+                            if (!isSubAdmin) ...[
+                              const SizedBox(height: 12),
+                              _buildActionButton(
+                                context,
+                                title: l10n.allStreets,
+                                icon: Icons.add_road,
+                                onTap: () => context.push('/streets'),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildActionButton(
+                                context,
+                                title: l10n.allMembers,
+                                icon: Icons.people,
+                                onTap: () => context.push('/members'),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildActionButton(
+                                context,
+                                title: l10n.birthdays,
+                                icon: Icons.cake,
+                                onTap: () => context.push('/birthdays'),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildActionButton(
+                                context,
+                                title: l10n.deadMembers,
+                                icon: Icons.person_off,
+                                onTap: () => context.push('/dead-members'),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildActionButton(
+                                context,
+                                title: l10n.messageTemplates ?? "Message Templates",
+                                icon: Icons.message,
+                                onTap: () => context.push('/templates'),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildActionButton(
+                                context,
+                                title: l10n.followupReport,
+                                icon: Icons.assessment,
+                                onTap: () => context.push('/followups/report'),
+                              ),
+                            ],
+                            if (profile?.isSuperAdmin ?? false) ...[
+                              const SizedBox(height: 12),
+                              _buildActionButton(
+                                context,
+                                title: l10n.manageUsers,
+                                icon: Icons.admin_panel_settings,
+                                onTap: () => context.push('/users'),
+                              ),
+                              // const SizedBox(height: 12),
+                              // _buildActionButton(
+                              //   context,
+                              //   title: l10n.importData,
+                              //   icon: Icons.upload_file,
+                              //   onTap: () => context.push('/admin/import'),
+                              // ),
+                              const SizedBox(height: 12),
+                              _buildActionButton(
+                                context,
+                                title: l10n.otherZones ?? 'Other Zones',
+                                icon: Icons.map_outlined,
+                                onTap: () => context.push('/zones?other=true'),
+                              ),
+                            ],
+                          ],
+                        );
                       },
-                      child: Text(l10n.logout, style: const TextStyle(color: Colors.red)),
                     ),
                   ],
                 ),
               );
-            },
-          ),
-        ],
-      ),
-      body: BlocBuilder<DashboardCubit, DashboardState>(
-        builder: (context, state) {
-          if (state is DashboardLoading) {
-            return const Center(child: CircularProgressIndicator());
-          } else if (state is DashboardLoaded) {
-            final stats = state.stats;
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.stats,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).primaryColor,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 1.5,
-                    children: [
-                      _buildStatCard(
-                        context,
-                        title: l10n.totalZones,
-                        count: stats.totalZones,
-                        icon: Icons.map,
-                        color: Colors.blue.shade700,
-                      ),
-                      _buildStatCard(
-                        context,
-                        title: l10n.totalStreets,
-                        count: stats.totalStreets,
-                        icon: Icons.add_road,
-                        color: Colors.orange.shade700,
-                      ),
-                      _buildStatCard(
-                        context,
-                        title: l10n.totalFamilies,
-                        count: stats.totalFamilies,
-                        icon: Icons.family_restroom,
-                        color: Colors.green.shade700,
-                      ),
-                      _buildStatCard(
-                        context,
-                        title: l10n.totalMembers,
-                        count: stats.totalMembers,
-                        icon: Icons.people,
-                        color: Colors.purple.shade700,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    l10n.quickActions,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).primaryColor,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  BlocBuilder<AuthCubit, AuthState>(
-                    builder: (context, authState) {
-                      final profile = (authState is AuthAuthenticated) ? authState.profile : null;
-                      final isSubAdmin = profile?.isSubAdmin ?? false;
-                      
-                      return Column(
-                        children: [
-                          _buildActionButton(
-                            context,
-                            title: l10n.zones,
-                            icon: Icons.map,
-                            onTap: () => context.push('/zones'),
-                          ),
-                          if (!isSubAdmin) ...[
-                            const SizedBox(height: 12),
-                            _buildActionButton(
-                              context,
-                              title: l10n.allStreets,
-                              icon: Icons.add_road,
-                              onTap: () => context.push('/streets'),
-                            ),
-                            const SizedBox(height: 12),
-                            _buildActionButton(
-                              context,
-                              title: l10n.allMembers,
-                              icon: Icons.people,
-                              onTap: () => context.push('/members'),
-                            ),
-                            const SizedBox(height: 12),
-                            _buildActionButton(
-                              context,
-                              title: l10n.birthdays,
-                              icon: Icons.cake,
-                              onTap: () => context.push('/birthdays'),
-                            ),
-                            const SizedBox(height: 12),
-                            _buildActionButton(
-                              context,
-                              title: l10n.deadMembers,
-                              icon: Icons.person_off,
-                              onTap: () => context.push('/dead-members'),
-                            ),
-                            const SizedBox(height: 12),
-                            _buildActionButton(
-                              context,
-                              title: l10n.messageTemplates ?? "Message Templates",
-                              icon: Icons.message,
-                              onTap: () => context.push('/templates'),
-                            ),
-                            const SizedBox(height: 12),
-                            _buildActionButton(
-                              context,
-                              title: l10n.followupReport,
-                              icon: Icons.assessment,
-                              onTap: () => context.push('/followups/report'),
-                            ),
-                          ],
-                          if (profile?.isSuperAdmin ?? false) ...[
-                            const SizedBox(height: 12),
-                            _buildActionButton(
-                              context,
-                              title: l10n.manageUsers,
-                              icon: Icons.admin_panel_settings,
-                              onTap: () => context.push('/users'),
-                            ),
-                            // const SizedBox(height: 12),
-                            // _buildActionButton(
-                            //   context,
-                            //   title: l10n.importData,
-                            //   icon: Icons.upload_file,
-                            //   onTap: () => context.push('/admin/import'),
-                            // ),
-                            const SizedBox(height: 12),
-                            _buildActionButton(
-                              context,
-                              title: l10n.otherZones ?? 'Other Zones',
-                              icon: Icons.map_outlined,
-                              onTap: () => context.push('/zones?other=true'),
-                            ),
-                          ],
-                        ],
-                      );
-                    },
-                  ),
-                ],
-              ),
-            );
-          } else if (state is DashboardError) {
-            return Center(child: Text(state.message));
-          }
-          return Container();
-        },
+            } else if (state is DashboardError) {
+              return Center(child: Text(state.message));
+            }
+            return Container();
+          },
+        ),
       ),
     );
   }
