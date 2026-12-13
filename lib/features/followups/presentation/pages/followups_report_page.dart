@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import 'package:intl/intl.dart';
+import '../../../../l10n/app_localizations.dart';import 'package:intl/intl.dart';
 import '../bloc/followup_bloc.dart';
 import '../bloc/followup_event.dart';
 import '../bloc/followup_state.dart';

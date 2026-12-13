@@ -385,4 +385,27 @@ class FirestoreSyncService {
     }
     return null;
   }
+
+  // ─── Bulk Operations ───
+
+  Future<void> deleteAllMembersRemote() async {
+    try {
+      final snapshot = await _firestore.collectionGroup('members').get();
+      if (snapshot.docs.isEmpty) return;
+
+      final batchSize = 500;
+      final docs = snapshot.docs;
+      for (var i = 0; i < docs.length; i += batchSize) {
+        final end = (i + batchSize < docs.length) ? i + batchSize : docs.length;
+        final chunk = docs.sublist(i, end);
+        final batch = _firestore.batch();
+        for (var doc in chunk) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+      }
+    } catch (e) {
+      throw Exception('Failed to delete remote members: ${e.toString()}');
+    }
+  }
 }

@@ -280,5 +280,18 @@
       }
     }
   },
-  "invalidPhoneNumber": "Invalid phone number. Must be 11 digits (starts with 01) or format +201XXXXXXXXX"
+  "invalidPhoneNumber": "Invalid phone number. Must be 11 digits (starts with 01) or format +201XXXXXXXXX",
+  "syncFromCloud": "Sync from Cloud",
+  "syncConfirm": "This will fetch all data from Firebase and overwrite/update your local database. Do you want to proceed?",
+  "syncing": "Syncing with Cloud...",
+  "syncSuccess": "Database synchronized successfully!",
+  "syncFailed": "Sync failed: {error}",
+  "@syncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noInternet": "No internet connection. Please check your network."
 }

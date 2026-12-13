@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../cubit/dashboard_cubit.dart';
 import '../cubit/dashboard_state.dart';
 import '../../../../core/settings/settings_cubit.dart';
 import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../../auth/presentation/cubit/auth_state.dart';
-import '../../../auth/data/models/user_model.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../../core/sync/data_sync_service.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -31,6 +33,95 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  Future<void> _handleCloudSync(BuildContext context) async {
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final l10n = AppLocalizations.of(context)!;
+
+    final connectivity = await Connectivity().checkConnectivity();
+    final isOnline = connectivity.isNotEmpty && !connectivity.contains(ConnectivityResult.none);
+
+    if (!context.mounted) return;
+
+    if (!isOnline) {
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.noInternet),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.syncFromCloud),
+        content: Text(l10n.syncConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.yes),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    if (!context.mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        content: Row(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 20),
+            Expanded(child: Text(l10n.syncing)),
+          ],
+        ),
+      ),
+    );
+
+    try {
+      final authState = context.read<AuthCubit>().state;
+      if (authState is AuthAuthenticated) {
+        await sl<DataSyncService>().syncAllData(
+          authState.user.uid,
+          isSuperAdmin: authState.profile?.isSuperAdmin ?? false,
+        );
+
+        if (context.mounted) {
+          await context.read<DashboardCubit>().loadStats(
+            userId: authState.user.uid,
+            isSuperAdmin: authState.profile?.isSuperAdmin ?? false,
+          );
+        }
+      }
+
+      navigator.pop(); // Dismiss loading dialog
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.syncSuccess),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      navigator.pop(); // Dismiss loading dialog
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.syncFailed(e.toString())),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -50,6 +141,11 @@ class _DashboardPageState extends State<DashboardPage> {
                   },
                 );
               },
+            ),
+            IconButton(
+              icon: const Icon(Icons.cloud_download),
+              tooltip: l10n.syncFromCloud,
+              onPressed: () => _handleCloudSync(context),
             ),
             IconButton(
               icon: const Icon(Icons.refresh),
@@ -235,6 +331,13 @@ class _DashboardPageState extends State<DashboardPage> {
                                 onTap: () => context.push('/zones?other=true'),
                               ),
                             ],
+                            const SizedBox(height: 12),
+                            _buildActionButton(
+                              context,
+                              title: l10n.syncFromCloud,
+                              icon: Icons.cloud_download,
+                              onTap: () => _handleCloudSync(context),
+                            ),
                           ],
                         );
                       },

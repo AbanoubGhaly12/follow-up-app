@@ -271,21 +271,36 @@ class MemberRepository {
     final db = await _databaseHelper.database;
 
     for (var row in csvData) {
+      final familyIdCol = row['family_id']?.toString().trim();
       final familyTag = row['family_tag']?.toString().trim();
-      if (familyTag == null || familyTag.isEmpty) {
-        continue; // Skip if no family tag
+      
+      String? familyId;
+
+      if (familyIdCol != null && familyIdCol.isNotEmpty) {
+        final familyRows = await db.query(
+          'families',
+          where: 'id = ?',
+          whereArgs: [familyIdCol],
+        );
+        if (familyRows.isNotEmpty) {
+          familyId = familyIdCol;
+        }
       }
 
-      final familyRows = await db.query(
-        'families',
-        where: 'tag = ?',
-        whereArgs: [familyTag],
-      );
-      if (familyRows.isEmpty) {
-        continue; // Skip if family tag isn't matched locally
+      if (familyId == null && familyTag != null && familyTag.isNotEmpty) {
+        final familyRows = await db.query(
+          'families',
+          where: 'tag = ?',
+          whereArgs: [familyTag],
+        );
+        if (familyRows.isNotEmpty) {
+          familyId = familyRows.first['id'] as String;
+        }
       }
 
-      final familyId = familyRows.first['id'] as String;
+      if (familyId == null) {
+        continue; // Skip if no family matched
+      }
 
       String? parsedBirthdateStr = row['birthdate']?.toString();
       DateTime? bdate;
@@ -293,8 +308,12 @@ class MemberRepository {
         bdate = DateTime.tryParse(parsedBirthdateStr);
       }
 
+      final id = (row['id']?.toString().trim().isNotEmpty == true)
+          ? row['id'].toString().trim()
+          : const Uuid().v4();
+
       final member = MemberModel(
-        id: const Uuid().v4(),
+        id: id,
         familyId: familyId,
         name: row['name']?.toString() ?? 'Unnamed',
         tag: row['tag']?.toString() ?? '',
@@ -401,5 +420,21 @@ class MemberRepository {
         whereArgs: [member.id],
       );
     }
+  }
+
+  Future<void> deleteAllMembers() async {
+    final connectivityResults = await Connectivity().checkConnectivity();
+    final isOnline = connectivityResults.isNotEmpty && !connectivityResults.contains(ConnectivityResult.none);
+    
+    if (!isOnline) {
+      throw Exception('No internet connection. You must be online to delete remote members.');
+    }
+
+    // 1. Delete all remote members from Firestore first
+    await _syncService.deleteAllMembersRemote();
+
+    // 2. Delete all local members from SQLite
+    final db = await _databaseHelper.database;
+    await db.delete('members');
   }
 }

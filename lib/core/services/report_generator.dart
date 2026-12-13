@@ -4,8 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../features/followups/data/models/followup_model.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import 'package:intl/intl.dart' as intl;
+import '../../../../l10n/app_localizations.dart';import 'package:intl/intl.dart' as intl;
 
 class ReportGenerator {
   static Future<Uint8List> generateFollowupPdf({

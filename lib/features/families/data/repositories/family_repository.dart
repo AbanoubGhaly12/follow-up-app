@@ -73,47 +73,115 @@ class FamilyRepository {
 
   Future<void> addFamily(FamilyModel family) async {
     final db = await _databaseHelper.database;
-    
-    // Check for tag uniqueness per street locally
-    if (family.tag.trim().isNotEmpty) {
+
+    // 1. Resolve the street first.
+    // Check if the provided streetId matches either the 'id' OR the 'tag' in the streets table.
+    final streetRows = await db.query(
+      'streets',
+      where: 'id = ? OR tag = ?',
+      whereArgs: [family.streetId, family.streetId],
+    );
+
+    if (streetRows.isEmpty) {
+      throw Exception('Street not found for the provided ID or Tag.');
+    }
+
+    // Extract the true street ID and zone ID from the database record.
+    final resolvedStreetId = streetRows.first['id'] as String;
+    final zoneId = (streetRows.first['zone_id'] as String?) ?? '';
+
+    // Normalize the family model to ensure it always saves with the true street ID.
+    FamilyModel finalFamily = family.copyWith(streetId: resolvedStreetId);
+
+    // 2. Check for tag uniqueness per street locally using the resolved street ID.
+    if (finalFamily.tag.trim().isNotEmpty) {
       final existing = await db.query(
         'families',
         where: 'tag = ? AND street_id = ?',
-        whereArgs: [family.tag, family.streetId],
+        whereArgs: [finalFamily.tag, finalFamily.streetId],
       );
       if (existing.isNotEmpty) {
         throw Exception('Family with this tag already exists in this street.');
       }
     }
 
+    // 3. Network and Cloud Check
     final connectivityResults = await Connectivity().checkConnectivity();
-    final isOnline = connectivityResults.isNotEmpty && !connectivityResults.contains(ConnectivityResult.none);
-    
-    String zoneId = '';
-    final streetRows = await db.query('streets', where: 'id = ?', whereArgs: [family.streetId]);
-    if (streetRows.isNotEmpty) {
-      zoneId = streetRows.first['zone_id'] as String;
-    }
-    
-    if (isOnline && family.tag.trim().isNotEmpty && zoneId.isNotEmpty) {
-      final remoteExists = await _syncService.doesFamilyTagExist(family.tag, zoneId, family.streetId);
+    final isOnline = connectivityResults.isNotEmpty &&
+        !connectivityResults.contains(ConnectivityResult.none);
+
+    if (isOnline && finalFamily.tag.trim().isNotEmpty && zoneId.isNotEmpty) {
+      final remoteExists = await _syncService.doesFamilyTagExist(
+          finalFamily.tag,
+          zoneId,
+          finalFamily.streetId
+      );
       if (remoteExists) {
         throw Exception('Family with this tag already exists in Cloud.');
       }
     }
-    
-    final finalFamily = family.copyWith(isSynced: isOnline);
+
+    // 4. Save to Local Database
+    finalFamily = finalFamily.copyWith(isSynced: isOnline);
 
     await db.insert(
       'families',
       finalFamily.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
-    
+
+    // 5. Push to Cloud
     if (isOnline && zoneId.isNotEmpty) {
-      await _syncService.pushFamily(finalFamily.toFirestore()..['id'] = finalFamily.id, zoneId);
+      await _syncService.pushFamily(
+          finalFamily.toFirestore()..['id'] = finalFamily.id,
+          zoneId
+      );
     }
   }
+
+  // Future<void> addFamily(FamilyModel family) async {
+  //   final db = await _databaseHelper.database;
+  //
+  //   // Check for tag uniqueness per street locally
+  //   if (family.tag.trim().isNotEmpty) {
+  //     final existing = await db.query(
+  //       'families',
+  //       where: 'tag = ? AND street_id = ?',
+  //       whereArgs: [family.tag, family.streetId],
+  //     );
+  //     if (existing.isNotEmpty) {
+  //       throw Exception('Family with this tag already exists in this street.');
+  //     }
+  //   }
+  //
+  //   final connectivityResults = await Connectivity().checkConnectivity();
+  //   final isOnline = connectivityResults.isNotEmpty && !connectivityResults.contains(ConnectivityResult.none);
+  //
+  //   String zoneId = '';
+  //   final streetRows = await db.query('streets', where: 'id = ?', whereArgs: [family.streetId]);
+  //   if (streetRows.isNotEmpty) {
+  //     zoneId = streetRows.first['zone_id'] as String;
+  //   }
+  //
+  //   if (isOnline && family.tag.trim().isNotEmpty && zoneId.isNotEmpty) {
+  //     final remoteExists = await _syncService.doesFamilyTagExist(family.tag, zoneId, family.streetId);
+  //     if (remoteExists) {
+  //       throw Exception('Family with this tag already exists in Cloud.');
+  //     }
+  //   }
+  //
+  //   final finalFamily = family.copyWith(isSynced: isOnline);
+  //
+  //   await db.insert(
+  //     'families',
+  //     finalFamily.toMap(),
+  //     conflictAlgorithm: ConflictAlgorithm.replace,
+  //   );
+  //
+  //   if (isOnline && zoneId.isNotEmpty) {
+  //     await _syncService.pushFamily(finalFamily.toFirestore()..['id'] = finalFamily.id, zoneId);
+  //   }
+  // }
 
   Future<void> updateFamily(FamilyModel family) async {
     final db = await _databaseHelper.database;
@@ -185,8 +253,12 @@ class FamilyRepository {
         streetFrom: row['street_from']?.toString() ?? '',
       );
       
+      final id = (row['id']?.toString().trim().isNotEmpty == true)
+          ? row['id'].toString().trim()
+          : const Uuid().v4();
+
       final family = FamilyModel(
-        id: const Uuid().v4(),
+        id: id,
         streetId: streetId,
         familyHead: row['family_head']?.toString() ?? 'Unnamed Family',
         tag: row['tag']?.toString() ?? '',

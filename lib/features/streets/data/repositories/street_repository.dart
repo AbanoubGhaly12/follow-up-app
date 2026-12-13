@@ -130,8 +130,12 @@ class StreetRepository {
 
   Future<void> importStreetsFromCsv(List<Map<String, dynamic>> csvData, String zoneId) async {
     for (var row in csvData) {
+      final id = (row['id']?.toString().trim().isNotEmpty == true)
+          ? row['id'].toString().trim()
+          : const Uuid().v4();
+
       final street = StreetModel(
-        id: const Uuid().v4(),
+        id: id,
         zoneId: zoneId,
         name: row['name']?.toString() ?? 'Unnamed Street',
         tag: row['tag']?.toString() ?? '',

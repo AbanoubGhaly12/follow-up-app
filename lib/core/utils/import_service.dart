@@ -34,17 +34,34 @@ class ImportService {
 
   /// Parses CSV and returns a list of maps (headers as keys)
   List<Map<String, dynamic>> _parseCsv(String csvContent) {
-    List<List<dynamic>> rows = const CsvToListConverter().convert(csvContent);
+    // Strip Byte Order Mark (BOM) if present
+    if (csvContent.startsWith('\uFEFF')) {
+      csvContent = csvContent.substring(1);
+    }
+
+    final eol = csvContent.contains('\r\n') ? '\r\n' : '\n';
+    List<List<dynamic>> rows = CsvToListConverter(
+      eol: eol,
+      shouldParseNumbers: false,
+    ).convert(csvContent);
+    
     if (rows.isEmpty) return [];
 
-    final headers = rows.first.map((e) => e.toString().trim()).toList();
+    // Normalize headers: trim and lowercase for case-insensitivity
+    final headers = rows.first.map((e) => e.toString().trim().toLowerCase()).toList();
     final dataRows = rows.skip(1);
 
-    return dataRows.map((row) {
+    // Filter out rows that are entirely empty/whitespace
+    final nonQueryRows = dataRows.where(
+      (row) => row.any((cell) => cell != null && cell.toString().trim().isNotEmpty),
+    );
+
+    return nonQueryRows.map((row) {
       final map = <String, dynamic>{};
       for (var i = 0; i < headers.length; i++) {
         if (i < row.length) {
-          map[headers[i]] = row[i];
+          final val = row[i];
+          map[headers[i]] = val is String ? val.trim() : val;
         } else {
           map[headers[i]] = null;
         }
@@ -68,9 +85,13 @@ class ImportService {
           continue;
         }
 
+        final id = (row['id']?.toString().trim().isNotEmpty == true)
+            ? row['id'].toString().trim()
+            : _uuid.v4();
+
         final now = DateTime.now();
         final zone = ZoneModel(
-          id: _uuid.v4(),
+          id: id,
           name: name,
           tag: tag,
           description: row['description']?.toString(),
@@ -94,31 +115,51 @@ class ImportService {
     int success = 0;
     final errors = <String>[];
 
-    // Cache zones for tag lookup
-    final zones = await _zoneRepository.getZones();
+    // Cache zones for tag or ID lookup
+    final zones = await _zoneRepository.getZones(isSuperAdmin: true);
     final tagToId = {for (var z in zones) z.tag: z.id};
+    final zoneIdsSet = {for (var z in zones) z.id};
 
     for (var row in data) {
       try {
-        final zoneTag = row['zone_tag']?.toString().trim();
         final name = row['name']?.toString().trim();
+        final zoneIdCol = row['zone_id']?.toString().trim();
+        final zoneTagCol = row['zone_tag']?.toString().trim();
 
-        if (zoneTag == null || name == null) {
-          errors.add("Missing zone_tag or name in row: $row");
+        if (name == null || name.isEmpty) {
+          errors.add("Missing street name in row: $row");
           continue;
         }
 
-        final zoneId = tagToId[zoneTag];
-        if (zoneId == null) {
-          errors.add("Zone tag '$zoneTag' not found for street '$name'");
+        String? zoneId;
+        if (zoneIdCol != null && zoneIdCol.isNotEmpty) {
+          if (zoneIdsSet.contains(zoneIdCol)) {
+            zoneId = zoneIdCol;
+          } else {
+            errors.add("Zone ID '$zoneIdCol' not found in database for street '$name'");
+            continue;
+          }
+        } else if (zoneTagCol != null && zoneTagCol.isNotEmpty) {
+          zoneId = tagToId[zoneTagCol];
+          if (zoneId == null) {
+            errors.add("Zone tag '$zoneTagCol' not found for street '$name'");
+            continue;
+          }
+        } else {
+          errors.add("Missing zone_id or zone_tag in row for street '$name'");
           continue;
         }
+
+        final id = (row['id']?.toString().trim().isNotEmpty == true)
+            ? row['id'].toString().trim()
+            : _uuid.v4();
 
         final now = DateTime.now();
         final street = StreetModel(
-          id: _uuid.v4(),
+          id: id,
           zoneId: zoneId,
           name: name,
+          tag: row['tag']?.toString().trim() ?? '',
           createdAt: now,
           updatedAt: now,
         );
@@ -138,36 +179,59 @@ class ImportService {
     int success = 0;
     final errors = <String>[];
 
-    // Cache streets for name lookup (simple version, assuming unique names across zones if possible, 
-    // or better use a more specific lookup)
+    // Cache streets for ID or name lookup
     final streets = await _streetRepository.getAllStreets();
     final streetToId = {for (var s in streets) s.name: s.id};
+    final streetIdsSet = {for (var s in streets) s.id};
+    final streetTagsSet = {for (var s in streets) s.tag};
 
     for (var row in data) {
       try {
-        final streetName = row['street_name']?.toString().trim();
         final head = row['family_head']?.toString().trim();
+        final streetIdCol = row['street_id']?.toString().trim();
+        final streetNameCol = row['street_name']?.toString().trim();
 
-        if (streetName == null || head == null) {
-          errors.add("Missing street_name or family_head in row: $row");
+        if (head == null || head.isEmpty) {
+          errors.add("Missing family_head in row: $row");
           continue;
         }
 
-        final streetId = streetToId[streetName];
-        if (streetId == null) {
-          errors.add("Street '$streetName' not found for family '$head'");
+        String? streetId;
+        if (streetIdCol != null && streetIdCol.isNotEmpty) {
+          if (streetIdsSet.contains(streetIdCol)) {
+            streetId = streetIdCol;
+          } else if (streetTagsSet.contains(streetIdCol)) {
+            streetId = streetIdCol;
+          }else{
+            errors.add("Street ID '$streetIdCol' not found in database for family '$head'");
+            continue;
+          }
+        } else if (streetNameCol != null && streetNameCol.isNotEmpty) {
+          streetId = streetToId[streetNameCol];
+          if (streetId == null) {
+            errors.add("Street '$streetNameCol' not found for family '$head'");
+            continue;
+          }
+        } else {
+          errors.add("Missing street_id or street_name in row for family '$head'");
           continue;
         }
+
+        final id = (row['id']?.toString().trim().isNotEmpty == true)
+            ? row['id'].toString().trim()
+            : _uuid.v4();
 
         final now = DateTime.now();
         final family = FamilyModel(
-          id: _uuid.v4(),
+          id: id,
           streetId: streetId,
           familyHead: head,
+          tag: row['tag']?.toString().trim() ?? '',
+          mobileNumber: row['mobile_number']?.toString().trim() ?? '',
           landline: row['landline']?.toString() ?? '',
           marriageDate: _parseDate(row['marriage_date']),
           addressInfo: AddressInfo(
-            street: streetName,
+            street: streetNameCol ?? '',
             buildingNumber: row['building_number']?.toString() ?? '',
             floorNumber: row['floor_number']?.toString() ?? '',
             flatNumber: row['flat_number']?.toString() ?? '',
@@ -192,32 +256,52 @@ class ImportService {
     int success = 0;
     final errors = <String>[];
 
-    // To link members, we search families by head name
+    // To link members, we search families by ID or head name
     final families = await _familyRepository.getAllFamilies();
     final headToFamilyId = {for (var f in families) f.familyHead: f.id};
+    final familyIdsSet = {for (var f in families) f.id};
+    final familyTagsSet = {for (var f in families) f.tag};
 
     for (var row in data) {
       try {
-        final headName = row['family_head_name']?.toString().trim();
         final name = row['name']?.toString().trim();
+        final familyIdCol = row['family_id']?.toString().trim();
+        final headNameCol = row['family_head_name']?.toString().trim();
 
-        if (headName == null || name == null) {
-          errors.add("Missing family_head_name or name in row: $row");
+        if (name == null || name.isEmpty) {
+          errors.add("Missing member name in row: $row");
           continue;
         }
 
-        final familyId = headToFamilyId[headName];
-        if (familyId == null) {
-          errors.add("Family with head '$headName' not found for member '$name'");
+        String? familyId;
+        if (familyIdCol != null && familyIdCol.isNotEmpty) {
+          if (familyIdsSet.contains(familyIdCol)) {
+            familyId = familyIdCol;
+          } else {
+            errors.add("Family ID '$familyIdCol' not found in database for member '$name'");
+            continue;
+          }
+        } else if (headNameCol != null && headNameCol.isNotEmpty) {
+          familyId = headToFamilyId[headNameCol];
+          if (familyId == null) {
+            errors.add("Family with head '$headNameCol' not found for member '$name'");
+            continue;
+          }
+        } else {
+          errors.add("Missing family_id or family_head_name in row for member '$name'");
           continue;
         }
+
+        final id = (row['id']?.toString().trim().isNotEmpty == true)
+            ? row['id'].toString().trim()
+            : _uuid.v4();
 
         final now = DateTime.now();
         final member = MemberModel(
-          id: _uuid.v4(),
+          id: id,
           familyId: familyId,
           name: name,
-          birthdate: _parseDate(row['birthdate'], defaultDate: now),
+          birthdate: _parseDate(row['birthdate']),
           mobileNumber: row['mobile_number']?.toString() ?? '',
           email: row['email']?.toString() ?? '',
           confessionFather: row['confession_father']?.toString() ?? '',
@@ -228,8 +312,8 @@ class ImportService {
           maritalStatus: _parseMaritalStatus(row['marital_status']),
           collegeYear: _parseCollegeYear(row['college_year']),
           profession: row['profession']?.toString() ?? '',
-          firstName:  name.split(' ').first,
-          weeklyOffDays: [],
+          firstName: name.split(' ').first,
+          weeklyOffDays: const [],
           role: _parseMemberRole(row['role']),
           createdAt: now,
           updatedAt: now,
@@ -245,13 +329,14 @@ class ImportService {
     return ImportResult(success, 0, errors);
   }
 
-  DateTime _parseDate(dynamic value, {DateTime? defaultDate}) {
-    if (value == null || value.toString().isEmpty) return defaultDate ?? DateTime.now();
+
+  DateTime? _parseDate(dynamic value, {DateTime? defaultDate}) {
+    if (value == null || value.toString().isEmpty) return defaultDate ;
     try {
-      return DateTime.parse(value.toString());
+      return DateTime.tryParse((value??"").toString());
     } catch (_) {
       // Handle DD/MM/YYYY if needed, but for now stick to ISO
-      return defaultDate ?? DateTime.now();
+      return defaultDate ;
     }
   }
 

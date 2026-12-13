@@ -3,8 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import '../../data/models/followup_model.dart';
+import '../../../../l10n/app_localizations.dart';import '../../data/models/followup_model.dart';
 import '../bloc/followup_bloc.dart';
 import '../bloc/followup_event.dart';
 

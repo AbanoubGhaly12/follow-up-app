@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import '../../data/models/template_model.dart';
+import '../../../../l10n/app_localizations.dart';import '../../data/models/template_model.dart';
 import '../bloc/template_bloc.dart';
 import '../bloc/template_event.dart';
 

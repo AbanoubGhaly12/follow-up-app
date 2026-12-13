@@ -1,10 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-
+import 'package:connectivity_plus/connectivity_plus.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/utils/import_service.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../features/members/data/repositories/member_repository.dart';
 
 class ImportDataPage extends StatefulWidget {
   const ImportDataPage({super.key});
@@ -17,6 +18,7 @@ class _ImportDataPageState extends State<ImportDataPage> {
   String _selectedType = 'Zones';
   PlatformFile? _selectedFile;
   bool _isImporting = false;
+  bool _isDeleting = false;
   ImportResult? _result;
 
   final List<String> _types = ['Zones', 'Streets', 'Families', 'Members'];
@@ -80,6 +82,91 @@ class _ImportDataPageState extends State<ImportDataPage> {
     }
   }
 
+  Future<void> _deleteMembers() async {
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    final connectivity = await Connectivity().checkConnectivity();
+    final isOnline = connectivity.isNotEmpty && !connectivity.contains(ConnectivityResult.none);
+
+    if (!context.mounted) return;
+
+    if (!isOnline) {
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(
+          content: Text("No internet connection. You must be online to delete members from cloud."),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Delete All Members"),
+        content: const Text(
+          "Are you sure you want to delete ALL members from both the remote cloud database and local storage? This cannot be undone.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("Delete All", style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    setState(() {
+      _isDeleting = true;
+    });
+
+    if (!context.mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const AlertDialog(
+        content: Row(
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(width: 20),
+            Expanded(child: Text("Deleting all members... Please wait.")),
+          ],
+        ),
+      ),
+    );
+
+    try {
+      await sl<MemberRepository>().deleteAllMembers();
+
+      navigator.pop(); // Dismiss loading dialog
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(
+          content: Text("All members deleted successfully from Cloud and Local database!"),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      navigator.pop(); // Dismiss loading dialog
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: Text("Deletion failed: $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      setState(() {
+        _isDeleting = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -135,12 +222,25 @@ class _ImportDataPageState extends State<ImportDataPage> {
             ),
             const SizedBox(height: 32),
             ElevatedButton(
-              onPressed: (_selectedFile == null || _isImporting) ? null : _runImport,
+              onPressed: (_selectedFile == null || _isImporting || _isDeleting) ? null : _runImport,
               style: ElevatedButton.styleFrom(padding: const EdgeInsets.all(16)),
               child: _isImporting 
                 ? const CircularProgressIndicator(color: Colors.white) 
                 : Text(l10n.startImport),
             ),
+            if (_selectedType == 'Members') ...[
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: (_isImporting || _isDeleting) ? null : _deleteMembers,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade700,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.all(16),
+                ),
+                icon: const Icon(Icons.delete_forever),
+                label: const Text("Delete All Members (Cloud & Local)"),
+              ),
+            ],
             if (_result != null) ...[
               const SizedBox(height: 32),
               _buildResultSummary(l10n),
